@@ -1,317 +1,428 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
+  CalendarPlus,
+  Check,
+  Flag,
   Globe2,
+  Link2,
   Loader2,
   Lock,
+  LogOut,
+  MoreHorizontal,
   RefreshCw,
-  Send,
+  Share2,
   Users,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useCommunityDetail } from "@/app/components/shared/community/use-community-detail";
-import { isCommunityMember } from "@/lib/api/communities";
+import MobileBottomNav from "@/app/components/mobile/mobile-bottom-nav";
+import CommunityDetailTabs, {
+  type CommunityDetailState,
+} from "@/app/components/shared/community/community-detail-tabs";
 import {
-  CommunityPostCard,
-  MemberRow,
+  CommunityAvatarBadge,
   RoleBadge,
 } from "@/app/components/shared/community/community-detail-widgets";
+import type { ReportTarget } from "@/app/components/shared/community/report-dialog";
+import type { CommunityDetailTab } from "@/app/components/shared/community/use-community-detail";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-export default function MobileCommunityDetail({ slug }: { slug: string }) {
-  const router = useRouter();
-  const {
-    community,
-    members,
-    posts,
-    loading,
-    notFound,
-    error,
-    tab,
-    setTab,
-    membershipLoading,
-    membershipError,
-    composer,
-    setComposer,
-    posting,
-    postErrors,
-    handleJoin,
-    handleLeave,
-    handleCreatePost,
-    reload,
-  } = useCommunityDetail(slug);
+import {
+  canManageCommunity,
+  isCommunityMember,
+  isCommunityOwner,
+} from "@/lib/api/communities";
 
-  const isMember = community ? isCommunityMember(community) : false;
-  const myRole = (community?.my_role ?? "").toUpperCase();
-  const isOwner = myRole === "OWNER";
+interface MobileCommunityDetailProps {
+  detail: CommunityDetailState;
+  onOpenCreateEvent: () => void;
+  onOpenReport: (target: ReportTarget) => void;
+  onSelectHashtag: (tag: string) => void;
+  onRequestLeave: () => void;
+}
+
+export default function MobileCommunityDetail({
+  detail,
+  onOpenCreateEvent,
+  onOpenReport,
+  onSelectHashtag,
+  onRequestLeave,
+}: MobileCommunityDetailProps) {
+  const { community } = detail;
+  const [shareCopied, setShareCopied] = useState(false);
+
+  const isMember = community
+    ? isCommunityMember(community, detail.currentUserId)
+    : false;
+  const isOwner = isCommunityOwner(community, detail.currentUserId);
+  const canModerate = canManageCommunity(community, detail.currentUserId);
+  const myRole = (
+    community?.my_role ?? (isOwner ? "OWNER" : "")
+  ).toUpperCase();
+  const isPrivate =
+    String(community?.visibility || "PUBLIC").toUpperCase() === "PRIVATE";
+
+  async function handleShareCommunity() {
+    if (!community || typeof window === "undefined") return;
+    const url = `${window.location.origin}/community/${encodeURIComponent(community.slug || community.id)}`;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: community.name, url });
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  }
+
+  const tabs: { id: CommunityDetailTab; label: string }[] = [
+    {
+      id: "posts",
+      label: `Posts (${community?.post_count ?? detail.posts.length})`,
+    },
+    {
+      id: "events",
+      label: `Events (${community?.event_count ?? detail.events.length})`,
+    },
+    {
+      id: "members",
+      label: `Members (${community?.member_count ?? detail.members.length})`,
+    },
+    { id: "about", label: "About" },
+  ];
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-24">
-      <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 rounded-full"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft size={19} />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-bold leading-tight text-slate-950">
-              {community?.name ?? "Community"}
-            </h1>
-            {community && (
-              <p className="truncate font-mono text-[11px] text-slate-400">
-                @{community.slug}
+    <div className="min-h-screen bg-background pb-28">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-2.5 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Link
+              href="/community"
+              aria-label="Back to communities"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-800 hover:bg-slate-100"
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </Link>
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-slate-900">
+                {community?.name ?? "Community"}
               </p>
-            )}
+              {community && (
+                <p className="truncate font-mono text-xs text-slate-600">
+                  @{community.slug}
+                </p>
+              )}
+            </div>
           </div>
+
+          {community && (
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => void handleShareCommunity()}
+                aria-label={shareCopied ? "Link copied" : "Share community"}
+                className="h-11 w-11 rounded-xl text-slate-800 hover:bg-slate-100"
+              >
+                {shareCopied ? (
+                  <Check size={17} className="text-emerald-700" aria-hidden="true" />
+                ) : (
+                  <Share2 size={17} aria-hidden="true" />
+                )}
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Community options"
+                      className="h-11 w-11 rounded-xl text-slate-800 hover:bg-slate-100"
+                    />
+                  }
+                >
+                  <MoreHorizontal size={18} aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-48 rounded-xl border border-slate-200 bg-white"
+                >
+                  <DropdownMenuItem
+                    onClick={() => void detail.reload()}
+                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    <span>Refresh</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => void handleShareCommunity()}
+                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                  >
+                    <Link2 size={14} aria-hidden="true" />
+                    <span>Copy link</span>
+                  </DropdownMenuItem>
+
+                  {canModerate && (
+                    <DropdownMenuItem
+                      onClick={onOpenCreateEvent}
+                      className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-slate-900"
+                    >
+                      <CalendarPlus size={14} aria-hidden="true" />
+                      <span>Schedule event</span>
+                    </DropdownMenuItem>
+                  )}
+
+                  {isMember && !isOwner && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={onRequestLeave}
+                        className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-red-700"
+                      >
+                        <LogOut size={14} aria-hidden="true" />
+                        <span>Leave community</span>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                  {!isOwner && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() =>
+                          onOpenReport({
+                            type: "COMMUNITY",
+                            id: community.id,
+                            label: community.name,
+                          })
+                        }
+                        className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-red-700"
+                      >
+                        <Flag size={14} aria-hidden="true" />
+                        <span>Report community</span>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
       </header>
 
-      <div className="px-4 py-4">
-        {loading ? (
-          <div className="animate-pulse rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-            <div className="flex items-start gap-3">
-              <div className="h-12 w-12 rounded-xl bg-slate-100" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 w-1/2 rounded bg-slate-100" />
-                <div className="h-3 w-full rounded bg-slate-100" />
+      <main className="space-y-3 px-3.5 pt-3.5">
+        {detail.loading ? (
+          <div className="space-y-3" role="status" aria-live="polite">
+            <p className="px-1 text-xs font-medium text-slate-600">
+              Loading community...
+            </p>
+            <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-start gap-3">
+                <div className="h-14 w-14 rounded-xl bg-slate-200" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-1/2 rounded bg-slate-200" />
+                  <div className="h-3 w-full rounded bg-slate-200" />
+                </div>
               </div>
             </div>
           </div>
-        ) : notFound || !community ? (
-          <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-800">
+        ) : detail.notFound || !community ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+            <h1 className="text-base font-bold text-slate-900">
               Community not found
-            </h3>
-            <p className="mt-1 text-xs leading-5 text-slate-400">
+            </h1>
+            <p className="mt-1 text-xs leading-5 text-slate-600">
               This community does not exist or was removed.
             </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/community")}
-              className="mt-4 rounded-xl"
+            <Link
+              href="/community"
+              className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white"
             >
               Browse communities
-            </Button>
+            </Link>
           </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
-            <p className="text-sm font-semibold text-slate-800">
-              Failed to load community
-            </p>
-            <p className="mt-1 text-xs text-slate-500">{error}</p>
+        ) : detail.error ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-white p-6 text-center"
+          >
+            <h1 className="text-base font-bold text-slate-900">
+              Could not load community
+            </h1>
+            <p className="mt-1 text-xs text-slate-600">{detail.error}</p>
             <Button
               type="button"
               variant="outline"
-              onClick={() => void reload()}
-              className="mt-4 gap-2 rounded-xl"
+              onClick={() => void detail.reload()}
+              className="mt-3 min-h-11 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
             >
-              <RefreshCw size={15} />
-              Try again
+              <RefreshCw size={14} aria-hidden="true" />
+              Retry
             </Button>
           </div>
         ) : (
           <>
-            {/* HEADER CARD */}
-            <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-              <div className="h-20 bg-gradient-to-r from-cyan-400 to-blue-500" />
-              <div className="p-4 pt-0">
-                <div className="-mt-7 flex items-end justify-between gap-3">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-xl border-4 border-white bg-gradient-to-br from-cyan-400 to-blue-500 text-xl text-white shadow">
-                    🎣
+            <section className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-start gap-3.5">
+                <CommunityAvatarBadge community={community} size={52} />
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h1 className="text-lg font-bold leading-snug text-slate-900">
+                      {community.name}
+                    </h1>
+                    {(myRole === "OWNER" ||
+                      myRole === "ADMIN" ||
+                      myRole === "MODERATOR") && <RoleBadge role={myRole} />}
                   </div>
-                  {isOwner ? (
-                    <RoleBadge role="OWNER" />
-                  ) : isMember ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={membershipLoading}
-                      onClick={() => void handleLeave()}
-                      className="shrink-0 rounded-lg"
-                    >
-                      {membershipLoading ? (
-                        <Loader2 size={14} className="animate-spin" />
-                      ) : (
-                        "Leave"
-                      )}
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={membershipLoading}
-                      onClick={() => void handleJoin()}
-                      className="shrink-0 rounded-lg bg-cyan-500 text-xs text-white hover:bg-cyan-600 disabled:opacity-60"
-                    >
-                      {membershipLoading ? (
-                        <Loader2 size={14} className="animate-spin" />
-                      ) : (
-                        "Join community"
-                      )}
-                    </Button>
-                  )}
-                </div>
 
-                <h2 className="mt-2 text-lg font-bold text-slate-950">
-                  {community.name}
-                </h2>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
-                  <span className="flex items-center gap-1">
-                    <Users size={12} />
-                    {(community.member_count ?? 0).toLocaleString()} members
-                  </span>
-                  <span className="flex items-center gap-1">
-                    {community.visibility === "PRIVATE" ? (
-                      <Lock size={12} />
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1">
+                      {isPrivate ? (
+                        <Lock size={12} aria-hidden="true" />
+                      ) : (
+                        <Globe2 size={12} aria-hidden="true" />
+                      )}
+                      {isPrivate ? "Private" : "Public"}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users size={12} aria-hidden="true" />
+                      {(community.member_count ?? 0).toLocaleString()} members
+                    </span>
+                    <span>
+                      {(
+                        community.post_count ?? detail.posts.length
+                      ).toLocaleString()}{" "}
+                      posts
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {community.description && (
+                <p className="mt-3 text-xs leading-5 text-slate-700">
+                  {community.description}
+                </p>
+              )}
+
+              {detail.membershipError && (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                >
+                  {detail.membershipError}
+                </p>
+              )}
+
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                {!isOwner && (
+                  <Button
+                    type="button"
+                    variant={isMember ? "outline" : "default"}
+                    disabled={detail.membershipLoading}
+                    onClick={() =>
+                      isMember ? onRequestLeave() : void detail.handleJoin()
+                    }
+                    className={
+                      isMember
+                        ? "min-h-11 flex-1 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                        : "min-h-11 flex-1 rounded-xl bg-primary text-xs font-semibold text-white hover:bg-[#1a526d]"
+                    }
+                  >
+                    {detail.membershipLoading ? (
+                      <Loader2
+                        size={14}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : isMember ? (
+                      <>
+                        <Check
+                          size={14}
+                          className="text-emerald-700"
+                          aria-hidden="true"
+                        />
+                        Joined
+                      </>
                     ) : (
-                      <Globe2 size={12} />
+                      "Join community"
                     )}
-                    {community.visibility}
-                  </span>
-                  <span>
-                    {(community.post_count ?? posts.length).toLocaleString()}{" "}
-                    posts
-                  </span>
-                </div>
-
-                {community.description && (
-                  <p className="mt-2 text-xs leading-5 text-slate-600">
-                    {community.description}
-                  </p>
+                  </Button>
                 )}
 
-                {membershipError && (
-                  <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
-                    {membershipError}
-                  </p>
+                {canModerate && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onOpenCreateEvent}
+                    className="min-h-11 flex-1 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                  >
+                    <CalendarPlus size={14} aria-hidden="true" />
+                    Schedule event
+                  </Button>
                 )}
               </div>
             </section>
 
-            {/* TABS */}
-            <div className="mt-4 flex gap-2 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm">
-              {(["posts", "members"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTab(t)}
-                  className={`flex-1 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                    tab === t
-                      ? "bg-cyan-500 text-white shadow"
-                      : "text-slate-500"
-                  }`}
-                >
-                  {t === "posts"
-                    ? `Posts (${posts.length})`
-                    : `Members (${members.length})`}
-                </button>
-              ))}
+            <div
+              role="tablist"
+              aria-label="Community sections"
+              className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1"
+            >
+              {tabs.map((item) => {
+                const active = detail.tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => detail.setTab(item.id)}
+                    className={`min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-primary text-white"
+                        : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {tab === "posts" ? (
-              <div className="mt-4 space-y-3">
-                {isMember ? (
-                  <div className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
-                    <Textarea
-                      value={composer}
-                      onChange={(e) => setComposer(e.target.value)}
-                      placeholder={`Share something with ${community.name}...`}
-                      maxLength={1000}
-                      rows={3}
-                      disabled={posting}
-                      className="resize-none rounded-xl border-slate-200 bg-slate-50 text-sm"
-                    />
-                    {postErrors.length > 0 && (
-                      <div className="mt-2 space-y-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
-                        {postErrors.map((line, i) => (
-                          <p key={i}>{line}</p>
-                        ))}
-                      </div>
-                    )}
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400">
-                        {composer.trim().length}/1000
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => void handleCreatePost()}
-                        disabled={posting || composer.trim().length === 0}
-                        className="gap-1.5 rounded-lg bg-cyan-500 text-xs text-white hover:bg-cyan-600 disabled:opacity-60"
-                      >
-                        {posting ? (
-                          <>
-                            Posting
-                            <Loader2 size={13} className="animate-spin" />
-                          </>
-                        ) : (
-                          <>
-                            Post
-                            <Send size={13} />
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-center shadow-sm">
-                    <p className="text-xs font-medium text-slate-600">
-                      Join this community to post
-                    </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => void handleJoin()}
-                      disabled={membershipLoading}
-                      className="mt-2 rounded-lg bg-cyan-500 text-xs text-white hover:bg-cyan-600"
-                    >
-                      Join community
-                    </Button>
-                  </div>
-                )}
-
-                {posts.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center shadow-sm">
-                    <p className="text-sm font-semibold text-slate-800">
-                      No posts yet
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      Be the first to share something here.
-                    </p>
-                  </div>
-                ) : (
-                  posts.map((post) => (
-                    <CommunityPostCard key={post.id} post={post} />
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-                {members.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-slate-400">
-                    No members to show.
-                  </p>
-                ) : (
-                  <div className="space-y-4">
-                    {members.map((m) => (
-                      <MemberRow key={m.user_id} member={m} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            <CommunityDetailTabs
+              detail={detail}
+              onOpenCreateEvent={onOpenCreateEvent}
+              onOpenReport={onOpenReport}
+              onSelectHashtag={onSelectHashtag}
+              onRequestLeave={onRequestLeave}
+            />
           </>
         )}
-      </div>
-    </main>
+      </main>
+
+      <MobileBottomNav />
+    </div>
   );
 }

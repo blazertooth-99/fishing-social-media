@@ -174,3 +174,19 @@ export async function unifiedSearch(
     throw err;
   }
 }
+
+export async function listHashtagPosts(
+  tag: string,
+  opts?: { limit?: number },
+): Promise<SearchPost[]> {
+  const cleanTag = tag.trim().replace(/^#+/, "");
+  if (!cleanTag) return [];
+  const params = new URLSearchParams();
+  params.set("limit", String(opts?.limit ?? 20));
+  const res = await apiFetch<{ data?: SearchPost[] } | SearchPost[]>(
+    `/discovery/hashtags/${encodeURIComponent(cleanTag)}/posts?${params.toString()}`,
+    { method: "GET" },
+  );
+  if (Array.isArray(res)) return res;
+  return Array.isArray(res.data) ? res.data : [];
+}

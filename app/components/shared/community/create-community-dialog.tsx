@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ import {
   type ApiCommunity,
   type CommunityVisibility,
 } from "@/lib/api/communities";
+import { resolveMediaId, uploadMedia } from "@/lib/api/media";
 
 interface CreateCommunityDialogProps {
   open: boolean;
@@ -35,17 +37,36 @@ interface CreateCommunityDialogProps {
   onCommunityCreated?: (community: ApiCommunity) => void;
 }
 
+const MAX_AVATAR_BYTES = 15 * 1024 * 1024;
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function initials(name: string): string {
+  const clean = name.trim();
+  if (!clean) return "FC";
+  return clean
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export default function CreateCommunityDialog({
   open,
   onOpenChange,
   onCommunityCreated,
 }: CreateCommunityDialogProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<CommunityVisibility>("PUBLIC");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
   const autoSlug = slugifyCommunityName(name);
@@ -55,24 +76,60 @@ export default function CreateCommunityDialog({
     if (!slugTouched) setSlug(slugifyCommunityName(value));
   }
 
+  function clearAvatar() {
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handlePickAvatar(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setErrors([]);
+
+    if (!ALLOWED_MIME.has(file.type)) {
+      setErrors(["Avatar must be a JPEG, PNG, or WebP image."]);
+      event.target.value = "";
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setErrors(["Avatar image must not exceed 15 MB."]);
+      event.target.value = "";
+      return;
+    }
+
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    event.target.value = "";
+  }
+
   function resetForm() {
     setName("");
     setSlug("");
     setSlugTouched(false);
     setDescription("");
     setVisibility("PUBLIC");
+    clearAvatar();
+    setStatusNote(null);
     setErrors([]);
   }
 
   function handleOpenChange(next: boolean) {
     if (!submitting) {
-      if (!next) setErrors([]);
+      if (!next) {
+        setErrors([]);
+        setStatusNote(null);
+      }
       onOpenChange(next);
     }
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setErrors([]);
+    setStatusNote(null);
 
     const trimmedName = name.trim();
     if (trimmedName.length < 3) {
@@ -84,10 +141,11 @@ export default function CreateCommunityDialog({
       return;
     }
 
-    const effectiveSlug = slug.trim().toLowerCase() || slugifyCommunityName(trimmedName);
+    const effectiveSlug =
+      slug.trim().toLowerCase() || slugifyCommunityName(trimmedName);
     if (!isValidCommunitySlug(effectiveSlug)) {
       setErrors([
-        "Slug must be 3-80 chars: lowercase letters, numbers, hyphens (e.g. bay-area-kayak-anglers).",
+        "Slug must be 3 to 80 characters using lowercase letters, numbers, and hyphens.",
       ]);
       return;
     }
@@ -98,31 +156,50 @@ export default function CreateCommunityDialog({
 
     setSubmitting(true);
     try {
+      let avatarMediaId: string | null = null;
+      if (avatarFile) {
+        setStatusNote("Uploading community avatar...");
+        try {
+          const uploaded = await uploadMedia(avatarFile);
+          avatarMediaId = resolveMediaId(uploaded);
+          if (!avatarMediaId) {
+            setErrors(["Avatar upload succeeded without a valid media ID."]);
+            return;
+          }
+        } catch (err) {
+          setErrors(
+            extractCommunityErrorMessages(err, "Failed to upload avatar image."),
+          );
+          return;
+        }
+      }
+
+      setStatusNote("Creating community...");
       const payload = buildCreateCommunityPayload({
         name: trimmedName,
         slug: effectiveSlug,
         description,
         visibility,
+        avatarMediaId,
       });
 
       let created: ApiCommunity;
       try {
         created = await createCommunity(payload);
       } catch (err) {
-        setErrors(extractCommunityErrorMessages(err, "Failed to create community"));
+        setErrors(
+          extractCommunityErrorMessages(err, "Failed to create community."),
+        );
         return;
       }
 
-      // Re-fetch detail (GET /communities/{id_or_slug}) and display on /community.
       let fresh: ApiCommunity = created;
       try {
         fresh = await getCommunityByIdOrSlug(created.slug || created.id);
       } catch {
-        // Fall back to the create response when detail fetch fails.
+        // Keep create response if immediate detail lookup fails.
       }
 
-      // The creator is OWNER — flag it even when the backend omits the flags
-      // so the card shows Owner + lands in Your communities immediately.
       fresh = withMembershipFlag(fresh, "OWNER");
       markCommunityJoined(fresh);
 
@@ -131,117 +208,223 @@ export default function CreateCommunityDialog({
       onCommunityCreated?.(fresh);
       notifyCommunityMembershipChanged();
     } finally {
+      setStatusNote(null);
       setSubmitting(false);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-300 bg-white sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create a community</DialogTitle>
-          <DialogDescription>
-            Start a fishing community. It appears on this page right after it is
-            created. (POST /api/v1/communities)
+          <DialogTitle className="text-lg font-bold text-slate-900">
+            Create community
+          </DialogTitle>
+          <DialogDescription className="text-sm text-slate-600">
+            Set up a space for anglers who fish the same waters, techniques, or
+            target species.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-600">
-            Community name *
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-300 bg-[#E5F9FF] text-base font-bold text-[#123C50]">
+              {avatarPreview ? (
+                <Image
+                  src={avatarPreview}
+                  alt="Selected community avatar preview"
+                  width={64}
+                  height={64}
+                  className="h-full w-full object-cover"
+                  unoptimized
+                />
+              ) : (
+                <span aria-hidden="true">{initials(name)}</span>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-800">
+                Community photo (optional)
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600">
+                JPEG, PNG, or WebP up to 15 MB.
+              </p>
+              <input
+                ref={fileInputRef}
+                id="community-avatar-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={handlePickAvatar}
+                disabled={submitting}
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={submitting}
+                  className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  <ImagePlus size={15} aria-hidden="true" />
+                  {avatarPreview ? "Change photo" : "Upload photo"}
+                </Button>
+                {avatarPreview && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={clearAvatar}
+                    disabled={submitting}
+                    className="min-h-11 gap-1.5 rounded-xl px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="community-name"
+              className="block text-xs font-semibold text-slate-800"
+            >
+              Community name *
+            </label>
             <Input
+              id="community-name"
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="e.g. Bay Area Kayak Anglers"
+              placeholder="e.g. Jakarta Saltwater Anglers"
               maxLength={100}
+              required
               disabled={submitting}
-              className="rounded-xl"
+              className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
             />
-          </label>
+          </div>
 
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-600">
-            Slug
+          <div className="space-y-1.5">
+            <label
+              htmlFor="community-slug"
+              className="block text-xs font-semibold text-slate-800"
+            >
+              URL handle
+            </label>
             <Input
+              id="community-slug"
               value={slug}
               onChange={(e) => {
                 setSlugTouched(true);
                 setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"));
               }}
-              placeholder={autoSlug || "bay-area-kayak-anglers"}
+              placeholder={autoSlug || "jakarta-saltwater-anglers"}
               maxLength={80}
               disabled={submitting}
-              className="rounded-xl font-mono"
+              className="min-h-11 rounded-xl border-[#6E8296] bg-white font-mono text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
             />
-            <span className="font-normal text-slate-400">
-              Lowercase letters, numbers and hyphens. Auto-generated from the
-              name when left as-is.
-            </span>
-          </label>
+            <p className="text-xs text-slate-600">
+              Lowercase letters, numbers, and hyphens. Generated from the name
+              automatically.
+            </p>
+          </div>
 
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-600">
-            Description
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="community-description"
+                className="block text-xs font-semibold text-slate-800"
+              >
+                Description
+              </label>
+              <span className="text-xs text-slate-600">
+                {description.trim().length}/1000
+              </span>
+            </div>
             <Textarea
+              id="community-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What is this community about? (optional)"
+              placeholder="Share target species, fishing regions, or group guidelines..."
               maxLength={1000}
               rows={3}
               disabled={submitting}
-              className="resize-none rounded-xl"
+              className="resize-none rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
             />
-            <span className="text-right font-normal text-slate-400">
-              {description.trim().length}/1000
-            </span>
-          </label>
+          </div>
 
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-600">
-            Visibility
-            <select
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value as CommunityVisibility)}
-              disabled={submitting}
-              className="rounded-xl border border-input bg-transparent px-3 py-2 text-sm text-slate-700 outline-none focus-visible:border-ring"
+          <div className="space-y-1.5">
+            <label
+              htmlFor="community-visibility"
+              className="block text-xs font-semibold text-slate-800"
             >
-              <option value="PUBLIC">Public — anyone can discover & join</option>
-              <option value="PRIVATE">Private — invite only</option>
+              Visibility
+            </label>
+            <select
+              id="community-visibility"
+              value={visibility}
+              onChange={(e) =>
+                setVisibility(e.target.value as CommunityVisibility)
+              }
+              disabled={submitting}
+              className="min-h-11 w-full rounded-xl border border-[#6E8296] bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+            >
+              <option value="PUBLIC">
+                Public: anyone can discover and join
+              </option>
+              <option value="PRIVATE">
+                Private: restricted membership
+              </option>
             </select>
-          </label>
+          </div>
+
+          {statusNote && (
+            <p
+              role="status"
+              className="rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800"
+            >
+              {statusNote}
+            </p>
+          )}
 
           {errors.length > 0 && (
-            <div className="space-y-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+            <div
+              role="alert"
+              className="space-y-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
               {errors.map((line, i) => (
                 <p key={i}>{line}</p>
               ))}
             </div>
           )}
-        </div>
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleOpenChange(false)}
-            disabled={submitting}
-            className="rounded-xl"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={submitting || name.trim().length < 3}
-            className="gap-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 disabled:opacity-60"
-          >
-            {submitting ? (
-              <>
-                Creating
-                <Loader2 size={15} className="animate-spin" />
-              </>
-            ) : (
-              "Create community"
-            )}
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={submitting}
+              className="min-h-11 rounded-xl border-[#6E8296] text-slate-800 hover:bg-slate-100"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={submitting || name.trim().length < 3}
+              className="min-h-11 gap-2 rounded-xl bg-primary px-5 text-white hover:bg-[#1a526d] disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  Creating
+                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                </>
+              ) : (
+                "Create community"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

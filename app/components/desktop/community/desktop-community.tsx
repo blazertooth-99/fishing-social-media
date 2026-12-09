@@ -1,474 +1,501 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
+import { useRef } from "react";
+import Link from "next/link";
 import {
+  CalendarDays,
+  ExternalLink,
+  Hash,
+  Loader2,
+  MapPin,
+  Plus,
+  RefreshCw,
   Search,
   Users,
-  Globe2,
-  Plus,
-  Loader2,
-  RefreshCw,
+  X,
 } from "lucide-react";
-
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-
-import {
-  isCommunityMember,
-  joinCommunity,
-  listCommunities,
-  extractCommunityErrorMessage,
-  markCommunityJoined,
-  membershipButtonLabel,
-  notifyCommunityMembershipChanged,
-  withMembershipFlag,
-  type ApiCommunity,
-} from "@/lib/api/communities";
-import { api } from "@/lib/api";
-import CreateCommunityDialog from "@/app/components/shared/community/create-community-dialog";
 
 import DesktopSidebar from "../desktop-sidebar";
 import DesktopCommunityRightSidebar from "./desktop-community-right-sidebar";
+import CommunityListCard from "@/app/components/mobile/community/mobile-community-card";
+import { CommunityAvatarBadge } from "@/app/components/shared/community/community-detail-widgets";
+import type {
+  CommunitiesHubState,
+  CommunitySortOption,
+  CommunityVisibilityFilter,
+} from "@/app/components/shared/community/use-communities-hub";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
-gsap.registerPlugin(ScrollTrigger);
+interface DesktopCommunityProps {
+  hub: CommunitiesHubState;
+}
 
-export default function DesktopCommunity() {
-  const router = useRouter();
-  const containerRef = useRef<HTMLDivElement>(null);
+export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [communities, setCommunities] = useState<ApiCommunity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [joiningId, setJoiningId] = useState<string | null>(null);
-  // Viewer id for creator-ownership inference (list omits is_member flags).
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .getSession()
-      .then((session) => {
-        if (!cancelled) setCurrentUserId(session?.data?.user_id ?? null);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  async function handleRetry() {
-    setLoading(true);
-    setError(null);
-    try {
-      const { items } = await listCommunities({ limit: 20 });
-      setCommunities(items);
-    } catch (err) {
-      setError(extractCommunityErrorMessage(err, "Failed to load communities"));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const { items } = await listCommunities({ limit: 20 });
-        if (cancelled) return;
-        setCommunities(items);
-        setError(null);
-      } catch (err) {
-        if (cancelled) return;
-        setError(extractCommunityErrorMessage(err, "Failed to load communities"));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (loading) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".community-header", {
-        opacity: 0,
-        y: 25,
-        duration: 0.8,
-        ease: "power3.out",
-      });
-
-      gsap.utils.toArray<HTMLElement>(".community-card").forEach((card) => {
-        gsap.fromTo(
-          card,
-          { opacity: 0, y: 45 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.8,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: card,
-              start: "top 88%",
-              end: "top 60%",
-              toggleActions: "play none none none",
-              once: true,
-            },
-          },
-        );
-      });
-
-      gsap.from(".community-sidebar", {
-        opacity: 0,
-        x: 25,
-        duration: 0.8,
-        delay: 0.2,
-        ease: "power3.out",
-      });
-    }, containerRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [loading, communities.length]);
-
-  const filteredCommunities = useMemo(() => {
-    const query = search.toLowerCase().trim();
-    if (!query) return communities;
-    return communities.filter(
-      (c) =>
-        c.name.toLowerCase().includes(query) ||
-        (c.description ?? "").toLowerCase().includes(query) ||
-        c.slug.toLowerCase().includes(query) ||
-        String(c.visibility).toLowerCase().includes(query),
-    );
-  }, [communities, search]);
-
-  function handleCommunityCreated(created: ApiCommunity) {
-    // Backend makes the creator OWNER — flag it + persist to the local join
-    // cache even when the response omits `is_member`/`my_role`.
-    const owned = withMembershipFlag(created, "OWNER");
-    markCommunityJoined(owned);
-    setCommunities((prev) => {
-      if (prev.some((c) => c.id === owned.id)) {
-        return prev.map((c) => (c.id === owned.id ? owned : c));
-      }
-      return [owned, ...prev];
-    });
-    notifyCommunityMembershipChanged();
-  }
-
-  function openCommunity(community: ApiCommunity) {
-    router.push(`/community/${encodeURIComponent(community.slug || community.id)}`);
-  }
-
-  function focusCommunitySearch() {
+  function focusSearch() {
     const input = searchInputRef.current;
     if (!input) return;
     input.scrollIntoView({ behavior: "smooth", block: "center" });
     input.focus({ preventScroll: true });
   }
 
-  async function handleJoin(
-    e: React.MouseEvent,
-    community: ApiCommunity,
-  ) {
-    e.stopPropagation();
-    if (joiningId || isCommunityMember(community, currentUserId)) return;
-    setJoiningId(community.id);
-    try {
-      await joinCommunity(community.slug || community.id);
-      markCommunityJoined(community);
-      setCommunities((prev) =>
-        prev.map((c) =>
-          c.id === community.id
-            ? withMembershipFlag(
-                { ...c, member_count: (c.member_count ?? 0) + 1 },
-                "MEMBER",
-              )
-            : c,
-        ),
-      );
-      notifyCommunityMembershipChanged();
-    } catch {
-      // Already a member (409) still means Joined — flag it + sync sidebar.
-      markCommunityJoined(community);
-      setCommunities((prev) =>
-        prev.map((c) =>
-          c.id === community.id ? withMembershipFlag(c, "MEMBER") : c,
-        ),
-      );
-      notifyCommunityMembershipChanged();
-    } finally {
-      setJoiningId(null);
-    }
-  }
+  const hasSearchQuery = hub.search.trim().length > 0;
+  const hasActiveFilter =
+    hasSearchQuery || hub.visibilityFilter !== "ALL" || hub.sortBy !== "popular";
 
   return (
-    <main ref={containerRef} className="min-h-screen bg-slate-50">
-      <div
-        className="
-          mx-auto
-          grid
-          max-w-[1400px]
-          grid-cols-[240px_minmax(0,680px)_300px]
-          gap-8
-          px-8
-          py-8
-        "
-      >
-        <aside className="border-r border-slate-200 bg-white">
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto grid max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,1fr)_310px] xl:gap-8">
+        <aside className="rounded-2xl border border-slate-200 bg-white">
           <DesktopSidebar />
         </aside>
 
-        <section className="min-w-0">
-          <div className="mx-auto max-w-3xl">
-            <header className="community-header mb-8">
-              <p className="text-sm font-medium text-cyan-600">
-                Meet fellow anglers 🎣
-              </p>
+        <main className="min-w-0">
+          <div className="mx-auto max-w-3xl space-y-5">
+            <header className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                    Communities
+                  </h1>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Join regional angler groups, share water conditions, and
+                    coordinate fishing events.
+                  </p>
+                </div>
 
-              <div className="mt-1 flex items-center justify-between gap-4">
-                <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-                  Communities
-                </h1>
                 <Button
                   type="button"
-                  onClick={() => setDialogOpen(true)}
-                  className="shrink-0 gap-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600"
+                  onClick={() => hub.setCreateOpen(true)}
+                  className="min-h-11 shrink-0 gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
                 >
-                  <Plus size={17} />
+                  <Plus size={16} aria-hidden="true" />
                   Create community
                 </Button>
               </div>
 
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Find communities that share your fishing passion and exchange
-                your experience.
-              </p>
+              <div className="mt-4">
+                <label htmlFor="desktop-community-search" className="sr-only">
+                  Search communities and fishing events
+                </label>
+                <div className="relative">
+                  <Search
+                    size={17}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600"
+                  />
+                  <Input
+                    ref={searchInputRef}
+                    id="desktop-community-search"
+                    value={hub.search}
+                    onChange={(e) => hub.setSearch(e.target.value)}
+                    placeholder="Search communities, #hashtags, or tournaments..."
+                    className="min-h-11 rounded-xl border-[#6E8296] bg-slate-50/60 pl-10 pr-11 text-sm text-slate-900 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                  />
+                  {hasSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => hub.setSearch("")}
+                      aria-label="Clear search"
+                      className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-200/60"
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
 
-              <div className="relative mt-6">
-                <Search
-                  size={18}
-                  className="
-                    absolute
-                    left-3
-                    top-1/2
-                    -translate-y-1/2
-                    text-slate-400
-                  "
-                />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <div
+                  role="tablist"
+                  aria-label="Community views"
+                  className="inline-flex rounded-xl bg-slate-100 p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={hub.activeTab === "discover"}
+                    onClick={() => hub.setActiveTab("discover")}
+                    className={`min-h-11 rounded-lg px-4 text-xs font-semibold transition-colors ${
+                      hub.activeTab === "discover"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-700 hover:text-slate-900"
+                    }`}
+                  >
+                    Discover ({hub.communities.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={hub.activeTab === "joined"}
+                    onClick={() => hub.setActiveTab("joined")}
+                    className={`min-h-11 rounded-lg px-4 text-xs font-semibold transition-colors ${
+                      hub.activeTab === "joined"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-700 hover:text-slate-900"
+                    }`}
+                  >
+                    Joined ({hub.joined.length})
+                  </button>
+                </div>
 
-                <Input
-                  ref={searchInputRef}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search fishing communities..."
-                  className="
-                    h-11
-                    rounded-xl
-                    border-0
-                    bg-white
-                    pl-10
-                    shadow-sm
-                    focus-visible:ring-2
-                    focus-visible:ring-cyan-400
-                  "
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor="desktop-visibility-filter"
+                    className="sr-only"
+                  >
+                    Filter by visibility
+                  </label>
+                  <select
+                    id="desktop-visibility-filter"
+                    value={hub.visibilityFilter}
+                    onChange={(e) =>
+                      hub.setVisibilityFilter(
+                        e.target.value as CommunityVisibilityFilter,
+                      )
+                    }
+                    className="min-h-11 rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                  >
+                    <option value="ALL">All visibility</option>
+                    <option value="PUBLIC">Public only</option>
+                    <option value="PRIVATE">Private only</option>
+                  </select>
+
+                  <label htmlFor="desktop-community-sort" className="sr-only">
+                    Sort communities
+                  </label>
+                  <select
+                    id="desktop-community-sort"
+                    value={hub.sortBy}
+                    onChange={(e) =>
+                      hub.setSortBy(e.target.value as CommunitySortOption)
+                    }
+                    className="min-h-11 rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                  >
+                    <option value="popular">Sort: Most members</option>
+                    <option value="newest">Sort: Newest</option>
+                    <option value="name">Sort: Name (A-Z)</option>
+                  </select>
+                </div>
               </div>
             </header>
 
-            {loading ? (
-              <div className="space-y-5">
-                {[0, 1, 2].map((i) => (
+            {hub.joined.length > 0 && (
+              <section
+                aria-label="Joined communities strip"
+                className="rounded-2xl border border-slate-200 bg-white p-4 xl:hidden"
+              >
+                <div className="mb-2.5 flex items-center justify-between">
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                    Your groups
+                  </h2>
+                  <span className="text-xs text-slate-600">
+                    {hub.joined.length} joined
+                  </span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {hub.joined.slice(0, 8).map((c) => (
+                    <Link
+                      key={c.id}
+                      href={`/community/${encodeURIComponent(c.slug || c.id)}`}
+                      className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+                    >
+                      <CommunityAvatarBadge community={c} size={28} />
+                      <span className="max-w-[140px] truncate">{c.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {hub.actionNotice && (
+              <div
+                role={hub.actionNotice.kind === "error" ? "alert" : "status"}
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium ${
+                  hub.actionNotice.kind === "error"
+                    ? "border-red-200 bg-red-50 text-red-800"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                }`}
+              >
+                <span>{hub.actionNotice.text}</span>
+                <div className="flex items-center gap-2">
+                  {hub.actionNotice.text.toLowerCase().includes("log in") && (
+                    <Link
+                      href="/login"
+                      className="inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline"
+                    >
+                      Go to login
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={hub.clearActionNotice}
+                    aria-label="Dismiss message"
+                    className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-black/5"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {hasSearchQuery &&
+              (hub.remoteHashtags.length > 0 || hub.remoteEvents.length > 0) && (
+                <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                  {hub.remoteHashtags.length > 0 && (
+                    <div>
+                      <h2 className="text-xs font-bold text-slate-800">
+                        Matching hashtags
+                      </h2>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {hub.remoteHashtags.map((item) => (
+                          <button
+                            key={item.tag}
+                            type="button"
+                            onClick={() => hub.setActiveHashtag(item.tag)}
+                            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#6E8296] bg-slate-50 px-3 text-xs font-semibold text-[#123C50] hover:bg-[#E5F9FF]"
+                          >
+                            <Hash size={13} aria-hidden="true" />
+                            {item.tag}
+                            <span className="text-slate-600">
+                              ({item.post_count})
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {hub.remoteEvents.length > 0 && (
+                    <div>
+                      <h2 className="text-xs font-bold text-slate-800">
+                        Matching events ({hub.remoteEvents.length})
+                      </h2>
+                      <div className="mt-2 space-y-2">
+                        {hub.remoteEvents.slice(0, 3).map((ev) => (
+                          <div
+                            key={ev.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-slate-900">
+                                {ev.title}
+                              </p>
+                              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                                <span className="inline-flex items-center gap-1">
+                                  <CalendarDays size={12} aria-hidden="true" />
+                                  {new Date(ev.starts_at).toLocaleDateString()}
+                                </span>
+                                {ev.location_name && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin size={12} aria-hidden="true" />
+                                    {ev.location_name}
+                                  </span>
+                                )}
+                                <span className="font-semibold text-slate-700">
+                                  {ev.status}
+                                </span>
+                              </p>
+                            </div>
+
+                            {ev.community_id ? (
+                              <Link
+                                href={`/community/${encodeURIComponent(ev.community_id)}`}
+                                className="inline-flex min-h-11 items-center rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                              >
+                                View group
+                              </Link>
+                            ) : ev.external_registration_url ? (
+                              <a
+                                href={ev.external_registration_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                              >
+                                Details
+                                <ExternalLink size={13} aria-hidden="true" />
+                              </a>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+
+            {hub.loading && hub.activeTab === "discover" ? (
+              <div className="space-y-3" role="status" aria-live="polite">
+                <p className="text-xs font-medium text-slate-600">
+                  Loading communities...
+                </p>
+                {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="animate-pulse rounded-3xl border border-slate-100 bg-white p-6 shadow-sm"
+                    className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
                   >
-                    <div className="flex items-start gap-4">
-                      <div className="h-16 w-16 rounded-2xl bg-slate-100" />
+                    <div className="flex items-start gap-3.5">
+                      <div className="h-12 w-12 rounded-xl bg-slate-200" />
                       <div className="flex-1 space-y-2">
-                        <div className="h-4 w-1/3 rounded bg-slate-100" />
-                        <div className="h-3 w-1/2 rounded bg-slate-100" />
-                        <div className="h-3 w-full rounded bg-slate-100" />
+                        <div className="h-4 w-1/3 rounded bg-slate-200" />
+                        <div className="h-3 w-1/2 rounded bg-slate-200" />
+                        <div className="h-3 w-4/5 rounded bg-slate-200" />
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
-            ) : error ? (
-              <div className="rounded-3xl border border-red-100 bg-white p-8 text-center shadow-sm">
-                <p className="text-sm font-semibold text-slate-800">
-                  Failed to load communities
+            ) : hub.error && hub.activeTab === "discover" ? (
+              <div
+                role="alert"
+                className="rounded-2xl border border-red-200 bg-white p-8 text-center"
+              >
+                <p className="text-sm font-bold text-slate-900">
+                  Could not load communities
                 </p>
-                <p className="mt-1 text-xs text-slate-500">{error}</p>
+                <p className="mt-1 text-xs text-slate-600">{hub.error}</p>
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => void handleRetry()}
-                  className="mt-4 gap-2 rounded-xl"
+                  onClick={() => void hub.reload()}
+                  className="mt-4 min-h-11 gap-2 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
                 >
-                  <RefreshCw size={15} />
-                  Try again
+                  <RefreshCw size={15} aria-hidden="true" />
+                  Retry
                 </Button>
               </div>
-            ) : filteredCommunities.length === 0 ? (
-              <div className="rounded-3xl border border-slate-100 bg-white p-10 text-center shadow-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
-                  <Users size={24} className="text-slate-400" />
+            ) : hub.filteredCommunities.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <Users size={22} aria-hidden="true" />
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-slate-800">
-                  {communities.length === 0
-                    ? "No communities yet"
-                    : "No communities found"}
-                </h3>
-                <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-slate-400">
-                  {communities.length === 0
-                    ? "Be the first to start a fishing community."
-                    : "Try another keyword, or create a new community."}
+                <h2 className="mt-3 text-sm font-bold text-slate-900">
+                  {hub.activeTab === "joined"
+                    ? hub.isLoggedOut
+                      ? "Log in to view your communities"
+                      : "You have not joined any matching communities"
+                    : hasActiveFilter
+                      ? "No communities match your filters"
+                      : "No communities created yet"}
+                </h2>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-600">
+                  {hub.activeTab === "joined"
+                    ? hub.isLoggedOut
+                      ? "Sign in with your account to see groups you belong to."
+                      : "Switch to Discover to join an existing group, or start a new one."
+                    : hasActiveFilter
+                      ? "Clear the search keyword or reset visibility filters to see all available groups."
+                      : "Create the first fishing community for your region or target species."}
                 </p>
-                <Button
-                  type="button"
-                  onClick={() => setDialogOpen(true)}
-                  className="mt-4 gap-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600"
-                >
-                  <Plus size={15} />
-                  Create community
-                </Button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  {hub.activeTab === "joined" && hub.isLoggedOut ? (
+                    <Link
+                      href="/login"
+                      className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                    >
+                      Log in
+                    </Link>
+                  ) : hasActiveFilter ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={hub.resetFilters}
+                      className="min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                    >
+                      Reset filters
+                    </Button>
+                  ) : null}
+
+                  {hub.activeTab === "joined" && !hub.isLoggedOut ? (
+                    <Button
+                      type="button"
+                      onClick={() => hub.setActiveTab("discover")}
+                      className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                    >
+                      Browse Discover
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={() => hub.setCreateOpen(true)}
+                      className="min-h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      Create community
+                    </Button>
+                  )}
+                </div>
               </div>
             ) : (
-              <div className="space-y-5">
-                <p className="text-xs text-slate-400">
-                  {filteredCommunities.length} communities available
-                </p>
-                {filteredCommunities.map((community) => (
-                  <article
+              <div className="space-y-3">
+                <div className="flex items-center justify-between px-1 text-xs text-slate-600">
+                  <span>
+                    Showing {hub.visibleCommunities.length} of{" "}
+                    {hub.filteredCommunities.length}{" "}
+                    {hub.filteredCommunities.length === 1
+                      ? "community"
+                      : "communities"}
+                    {hub.searchingRemote ? " · Searching server..." : ""}
+                  </span>
+                  {hub.remoteSearchError && (
+                    <span className="text-red-700">
+                      {hub.remoteSearchError}
+                    </span>
+                  )}
+                </div>
+
+                {hub.visibleCommunities.map((community) => (
+                  <CommunityListCard
                     key={community.id}
-                    onClick={() => openCommunity(community)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") openCommunity(community);
-                    }}
-                    tabIndex={0}
-                    role="link"
-                    className="
-                      community-card
-                      cursor-pointer
-                      overflow-hidden
-                      rounded-3xl
-                      border
-                      border-slate-100
-                      bg-white
-                      shadow-sm
-                      transition-all
-                      duration-300
-                      hover:-translate-y-1
-                      hover:shadow-xl
-                    "
-                  >
-                    <div className="p-6">
-                      <div className="flex items-start gap-4">
-                        <div
-                          className="
-                            flex
-                            h-16
-                            w-16
-                            shrink-0
-                            items-center
-                            justify-center
-                            rounded-2xl
-                            bg-gradient-to-br
-                            from-cyan-400
-                            to-blue-500
-                            text-2xl
-                            text-white
-                            shadow-lg
-                            shadow-cyan-500/10
-                          "
-                        >
-                          🎣
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <h2 className="truncate font-bold text-slate-900">
-                            {community.name}
-                          </h2>
-
-                          <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-400">
-                            <span className="flex items-center gap-1">
-                              <Users size={13} />
-                              {(community.member_count ?? 0).toLocaleString()} members
-                            </span>
-
-                            <span className="flex items-center gap-1">
-                              <Globe2 size={13} />
-                              {community.visibility}
-                            </span>
-
-                            <span className="font-mono text-[11px]">
-                              @{community.slug}
-                            </span>
-                          </div>
-
-                          <p className="mt-3 text-sm leading-6 text-slate-600">
-                            {community.description || "No description yet."}
-                          </p>
-                        </div>
-
-                        <Button
-                          type="button"
-                          disabled={
-                            joiningId === community.id ||
-                            isCommunityMember(community, currentUserId)
-                          }
-                          onClick={(e) => void handleJoin(e, community)}
-                          variant={
-                            isCommunityMember(community, currentUserId)
-                              ? "outline"
-                              : undefined
-                          }
-                          className={
-                            isCommunityMember(community, currentUserId)
-                              ? "shrink-0 rounded-xl disabled:opacity-100"
-                              : "shrink-0 rounded-xl bg-cyan-500 text-white transition-all hover:bg-cyan-600 hover:shadow-lg hover:shadow-cyan-500/20 disabled:opacity-60"
-                          }
-                        >
-                          {joiningId === community.id ? (
-                            <Loader2 size={15} className="animate-spin" />
-                          ) : (
-                            membershipButtonLabel(community, currentUserId)
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </article>
+                    community={community}
+                    currentUserId={hub.currentUserId}
+                    mutating={hub.mutatingId === community.id}
+                    onJoin={(c) => void hub.handleJoin(c)}
+                    onLeave={(c) => void hub.handleLeave(c)}
+                  />
                 ))}
+
+                {hub.hasMoreToShow && (
+                  <div className="pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={hub.loadingMore}
+                      onClick={() => void hub.handleLoadMore()}
+                      className="min-h-11 w-full gap-2 rounded-xl border-[#6E8296] bg-white text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      {hub.loadingMore && (
+                        <Loader2
+                          size={15}
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {hub.loadingMore
+                        ? "Loading more communities..."
+                        : "Load more communities"}
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        </section>
+        </main>
 
-        <aside className="community-sidebar min-w-0">
+        <aside className="hidden min-w-0 xl:block">
           <DesktopCommunityRightSidebar
-            onCreateCommunity={() => setDialogOpen(true)}
-            onFocusSearch={focusCommunitySearch}
+            joined={hub.joined}
+            joinedLoading={hub.joinedLoading}
+            joinedError={hub.joinedError}
+            isLoggedOut={hub.isLoggedOut}
+            onReloadJoined={() => void hub.reloadJoined()}
+            onCreateCommunity={() => hub.setCreateOpen(true)}
+            onFocusSearch={focusSearch}
           />
         </aside>
       </div>
-
-      <CreateCommunityDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onCommunityCreated={handleCommunityCreated}
-      />
-    </main>
+    </div>
   );
 }

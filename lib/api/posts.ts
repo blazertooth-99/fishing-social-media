@@ -263,6 +263,14 @@ export async function getPostById(id: string): Promise<ApiPost> {
   return res.data;
 }
 
+export async function deletePost(id: string): Promise<string> {
+  const res = await apiFetch<{ data?: { message?: string } }>(
+    `/posts/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  return res.data?.message ?? "Post deleted";
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -431,6 +439,28 @@ export async function createComment(
   const comment = unwrapComment(res);
   if (!comment) throw new Error("Invalid comment response from server");
   return comment;
+}
+
+export async function updateComment(
+  commentId: string,
+  content: string,
+): Promise<ApiComment | null> {
+  const res = await apiFetch<unknown>(
+    `/comments/${encodeURIComponent(commentId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ content: content.trim() }),
+    },
+  );
+  return unwrapComment(res);
+}
+
+export async function deleteComment(commentId: string): Promise<string> {
+  const res = await apiFetch<{ data?: { message?: string } }>(
+    `/comments/${encodeURIComponent(commentId)}`,
+    { method: "DELETE" },
+  );
+  return res.data?.message ?? "Comment deleted";
 }
 
 export async function getCommentPostId(commentId: string): Promise<string | null> {

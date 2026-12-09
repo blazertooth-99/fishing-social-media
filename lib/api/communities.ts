@@ -301,6 +301,7 @@ export function membershipButtonLabel(
   const role = typeof community.my_role === "string" ? community.my_role.toUpperCase() : "";
   if (role === "OWNER") return "Owner";
   if (role === "ADMIN") return "Admin";
+  if (role === "MODERATOR") return "Moderator";
   if (
     currentUserId &&
     typeof community.creator_id === "string" &&
@@ -310,6 +311,30 @@ export function membershipButtonLabel(
   }
   if (isCommunityMember(community, currentUserId)) return "Joined";
   return "Join";
+}
+
+export function isCommunityOwner(
+  community: ApiCommunity | null | undefined,
+  currentUserId?: string | null,
+): boolean {
+  if (!community) return false;
+  const role = typeof community.my_role === "string" ? community.my_role.toUpperCase() : "";
+  if (role === "OWNER") return true;
+  return Boolean(
+    currentUserId &&
+      typeof community.creator_id === "string" &&
+      community.creator_id === currentUserId,
+  );
+}
+
+export function canManageCommunity(
+  community: ApiCommunity | null | undefined,
+  currentUserId?: string | null,
+): boolean {
+  if (!community) return false;
+  if (isCommunityOwner(community, currentUserId)) return true;
+  const role = typeof community.my_role === "string" ? community.my_role.toUpperCase() : "";
+  return role === "ADMIN" || role === "MODERATOR";
 }
 
 /**
@@ -462,18 +487,124 @@ export async function listCommunityPosts(
   };
 }
 
+export interface CreateCommunityPostRequest {
+  content: string;
+  media_ids?: string[];
+  latitude?: number;
+  longitude?: number;
+  location_name?: string;
+  location_privacy?: "EXACT" | "APPROXIMATE" | "PRIVATE";
+  privacy?: "PUBLIC" | "FOLLOWERS_ONLY" | "PRIVATE";
+}
+
 /**
- * POST /api/v1/communities/{id_or_slug}/posts — members only.
- * Unlike main posts, community posts are text-first: content is the primary
- * field (photo/location optional). Response: 201 Created { data: Post }.
+ * POST /api/v1/communities/{id_or_slug}/posts: members only.
+ * Community posts are text-first; media_ids and location are optional.
  */
 export async function createCommunityPost(
   idOrSlug: string,
-  payload: { content: string },
+  payload: CreateCommunityPostRequest,
 ): Promise<ApiCommunityPost> {
+  const body: Record<string, unknown> = {
+    content: payload.content.trim(),
+  };
+  if (payload.media_ids && payload.media_ids.length > 0) {
+    body.media_ids = payload.media_ids;
+  }
+  if (
+    typeof payload.latitude === "number" &&
+    typeof payload.longitude === "number" &&
+    Number.isFinite(payload.latitude) &&
+    Number.isFinite(payload.longitude)
+  ) {
+    body.latitude = payload.latitude;
+    body.longitude = payload.longitude;
+    body.location_privacy = payload.location_privacy ?? "APPROXIMATE";
+    const cleanLocName = (payload.location_name ?? "").trim();
+    if (cleanLocName) body.location_name = cleanLocName;
+  }
+  if (payload.privacy) {
+    body.privacy = payload.privacy;
+  }
+
   const res = await apiFetch<SingleEnvelope<ApiCommunityPost>>(
     `/communities/${encodeURIComponent(idOrSlug)}/posts`,
-    { method: "POST", body: JSON.stringify(payload) },
+    { method: "POST", body: JSON.stringify(body) },
+  );
+  return res.data;
+}
+
+export type CommunityEventStatus =
+  | "UPCOMING"
+  | "ONGOING"
+  | "ENDED"
+  | "CANCELLED"
+  | string;
+
+export interface ApiCommunityEvent {
+  id: string;
+  community_id: string | null;
+  place_id?: string | null;
+  organizer_id: string;
+  organizer_username: string;
+  organizer_display_name: string;
+  organizer_avatar_media_id: string | null;
+  title: string;
+  description: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  location_name: string | null;
+  external_registration_url: string | null;
+  status: CommunityEventStatus;
+  created_at: string;
+  [key: string]: unknown;
+}
+
+export interface CreateCommunityEventRequest {
+  title: string;
+  description?: string | null;
+  starts_at: string;
+  ends_at?: string | null;
+  location_name?: string | null;
+  external_registration_url?: string | null;
+}
+
+export async function listCommunityEvents(
+  idOrSlug: string,
+  opts?: { status?: string | null; limit?: number },
+): Promise<ApiCommunityEvent[]> {
+  const params = new URLSearchParams();
+  params.set("limit", String(opts?.limit ?? 20));
+  if (opts?.status) params.set("status", opts.status);
+
+  const res = await apiFetch<CollectionEnvelope<ApiCommunityEvent> | ApiCommunityEvent[]>(
+    `/communities/${encodeURIComponent(idOrSlug)}/events?${params.toString()}`,
+    { method: "GET" },
+  );
+  if (Array.isArray(res)) return res;
+  return res.data ?? [];
+}
+
+export async function createCommunityEvent(
+  idOrSlug: string,
+  payload: CreateCommunityEventRequest,
+): Promise<ApiCommunityEvent> {
+  const cleanDesc = (payload.description ?? "").trim();
+  const cleanLocation = (payload.location_name ?? "").trim();
+  const cleanUrl = (payload.external_registration_url ?? "").trim();
+
+  const body: Record<string, unknown> = {
+    title: payload.title.trim(),
+    starts_at: payload.starts_at,
+    ...(cleanDesc ? { description: cleanDesc } : {}),
+    ...(payload.ends_at ? { ends_at: payload.ends_at } : {}),
+    ...(cleanLocation ? { location_name: cleanLocation } : {}),
+    ...(cleanUrl ? { external_registration_url: cleanUrl } : {}),
+  };
+
+  const res = await apiFetch<SingleEnvelope<ApiCommunityEvent>>(
+    `/communities/${encodeURIComponent(idOrSlug)}/events`,
+    { method: "POST", body: JSON.stringify(body) },
   );
   return res.data;
 }
