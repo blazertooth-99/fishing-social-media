@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import MobileHeader from "@/app/components/mobile/mobile-header";
 import MobileBottomNav from "@/app/components/mobile/mobile-bottom-nav";
 import { useNotifications } from "@/app/components/shared/notifications/use-notifications";
 import { NotificationRow } from "@/app/components/shared/notifications/notification-widgets";
@@ -34,20 +36,25 @@ export default function MobileNotifications() {
     handleMarkAllAsRead,
   } = useNotifications();
 
+  useEffect(() => {
+    if (unauthorized) {
+      router.replace("/login");
+    }
+  }, [unauthorized, router]);
+
   if (unauthorized) {
-    router.replace("/login");
     return null;
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-24">
-      <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 px-4 py-4 backdrop-blur-md">
-        <div className="flex items-center justify-between">
+    <main className="min-h-dvh overflow-x-hidden bg-background pb-24 text-foreground">
+      <MobileHeader />
+
+      <header className="border-b border-border bg-card px-4 py-4">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-medium text-cyan-600">
-              Stay in the loop
-            </p>
-            <h1 className="text-lg font-bold leading-tight text-slate-950">
+            <p className="text-xs font-semibold text-link">Activity</p>
+            <h1 className="text-xl font-bold leading-tight text-foreground">
               Notifications
             </h1>
           </div>
@@ -57,7 +64,7 @@ export default function MobileNotifications() {
             size="icon"
             onClick={handleMarkAllAsRead}
             disabled={markingAll || unreadVisibleCount === 0}
-            className="h-9 w-9 rounded-full"
+            className="h-11 w-11 rounded-full text-foreground"
             aria-label="Mark all as read"
           >
             {markingAll ? (
@@ -68,16 +75,16 @@ export default function MobileNotifications() {
           </Button>
         </div>
 
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f.value}
               type="button"
               onClick={() => changeFilter(f.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              className={`min-h-9 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                 filter === f.value
-                  ? "bg-cyan-500 text-white"
-                  : "bg-slate-100 text-slate-500"
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-background text-muted-foreground hover:bg-text-hover"
               }`}
             >
               {f.label}
@@ -86,17 +93,17 @@ export default function MobileNotifications() {
         </div>
       </header>
 
-      <section className="space-y-3 px-4 pt-4">
+      <section className="mx-auto max-w-xl space-y-3 px-4 pt-4">
         {loading ? (
           Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="h-20 animate-pulse rounded-2xl bg-slate-200/70"
+              className="h-20 animate-pulse rounded-2xl bg-muted"
             />
           ))
         ) : error ? (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-            <p className="text-sm font-medium text-red-600">{error}</p>
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-center">
+            <p className="text-sm font-medium text-destructive">{error}</p>
             <Button
               type="button"
               variant="outline"
@@ -108,12 +115,12 @@ export default function MobileNotifications() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-slate-100 bg-white p-12 text-center">
-            <Bell size={28} className="mx-auto text-slate-300" />
-            <p className="mt-3 text-sm font-semibold text-slate-700">
+          <div className="rounded-2xl border border-border bg-card p-12 text-center">
+            <Bell size={28} className="mx-auto text-muted-foreground" />
+            <p className="mt-3 text-sm font-semibold text-foreground">
               No {filter === "all" ? "" : `${filter} `}notifications yet
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-muted-foreground">
               Likes, comments and follows will show up here.
             </p>
           </div>
@@ -133,7 +140,7 @@ export default function MobileNotifications() {
                   variant="outline"
                   onClick={handleLoadMore}
                   disabled={loadingMore}
-                  className="gap-2 rounded-xl"
+                  className="min-h-11 gap-2 rounded-xl border-border bg-card"
                 >
                   {loadingMore && (
                     <Loader2 size={15} className="animate-spin" />

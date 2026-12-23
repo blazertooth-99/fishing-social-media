@@ -53,13 +53,19 @@ export default function DesktopLayout({
           cursor: cursor ?? undefined,
         });
         let visibleItems = items;
-        if (focusedPostId && !append && !items.some((p) => p.id === focusedPostId)) {
+        if (
+          focusedPostId &&
+          !append &&
+          !items.some((p) => p.id === focusedPostId)
+        ) {
           const focused = await getPostById(focusedPostId).catch(() => null);
           if (focused) visibleItems = [focused, ...items];
         }
         setPosts((prev) => (append ? [...prev, ...visibleItems] : visibleItems));
         setNextCursor(pagination?.next_cursor ?? null);
-        setHasMore(pagination?.has_more === true && Boolean(pagination?.next_cursor));
+        setHasMore(
+          pagination?.has_more === true && Boolean(pagination?.next_cursor),
+        );
       } catch (err) {
         const status = (err as { status?: number })?.status;
         if (status === 401 && !append) {
@@ -96,57 +102,57 @@ export default function DesktopLayout({
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [focusedPostId, loading]);
 
-  // Fresh post (already re-fetched via GET /api/v1/posts/{id}) goes on top.
   function handlePostCreated(post: ApiPost) {
     setPosts((prev) =>
       prev.some((p) => p.id === post.id) ? prev : [post, ...prev],
     );
   }
 
-  // Edited post (PATCH + re-fetched detail) replaces the item in place.
   function handlePostUpdated(updated: ApiPost) {
     setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
   }
 
+  function handlePostDeleted(postId: string) {
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+  }
+
   return (
-    <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-350 grid min-h-screen grid-cols-[240px_minmax(0,680px)_300px] gap-8 px-8 py-8">
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto grid min-h-screen max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,660px)_310px] xl:gap-8">
         {/* LEFT SIDEBAR */}
-        <aside className="border-r border-slate-200 bg-white">
+        <aside className="rounded-2xl border border-border bg-navigation">
           <DesktopSidebar />
         </aside>
 
-        {/* MAIN FEED */}
-        <section className="min-w-0 px-8 py-8">
-          <div className="mx-auto max-w-3xl">
-            <header className="mb-8">
-              <p className="text-sm font-medium text-emerald-600">
-                Welcome back, Angler 👋
+        {/* MAIN FEED (Threads-style clean center column) */}
+        <section className="min-w-0">
+          <div className="mx-auto max-w-[640px] space-y-5">
+            <header className="px-1 pt-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-link">
+                Home feed
               </p>
-
-              <h1 className="mt-1 text-4xl font-bold tracking-tight">
-                Fishing Community
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+                Fishman
               </h1>
             </header>
 
-            {/* POST /api/v1/posts */}
             <CreatePost onPostCreated={handlePostCreated} />
 
-            <div className="mt-8 space-y-6">
+            <div className="space-y-4">
               {loading &&
                 Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
-                    className="animate-pulse rounded-3xl border border-slate-200 bg-white p-5"
+                    className="animate-pulse rounded-2xl border border-border bg-card p-5"
                   >
-                    <div className="h-4 w-1/3 rounded bg-slate-200" />
-                    <div className="mt-3 h-3 w-full rounded bg-slate-100" />
-                    <div className="mt-2 aspect-[4/3] rounded-2xl bg-slate-100" />
+                    <div className="h-4 w-1/3 rounded bg-muted" />
+                    <div className="mt-3 h-3 w-full rounded bg-muted" />
+                    <div className="mt-3 aspect-[4/3] rounded-xl bg-muted" />
                   </div>
                 ))}
 
               {!loading && error && (
-                <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-sm text-red-600">
+                <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive">
                   {error}
                   <div className="mt-3">
                     <Button
@@ -161,12 +167,11 @@ export default function DesktopLayout({
               )}
 
               {!loading && !error && posts.length === 0 && (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-                  No posts yet. Share your first catch above 🎣
+                <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                  No posts yet. Share your first catch above.
                 </div>
               )}
 
-              {/* Feed list — each item is a full PostResponse (GET /api/v1/posts/{id} shape) */}
               {!loading &&
                 !error &&
                 posts.map((post) => (
@@ -175,6 +180,7 @@ export default function DesktopLayout({
                       post={post}
                       currentUserId={currentUserId}
                       onPostUpdated={handlePostUpdated}
+                      onPostDeleted={handlePostDeleted}
                       focusComments={allowAutoOpen && post.id === focusedPostId}
                       requestedCommentId={requestedCommentId}
                       highlightRecentComment={highlightRecentComment}
@@ -189,9 +195,9 @@ export default function DesktopLayout({
                     variant="outline"
                     disabled={loadingMore}
                     onClick={() => loadFeed(nextCursor, true)}
-                    className="rounded-full"
+                    className="min-h-11 rounded-full border-border bg-card px-6 text-foreground hover:bg-text-hover"
                   >
-                    {loadingMore ? "Loading…" : "Load more"}
+                    {loadingMore ? "Loading..." : "Load more"}
                   </Button>
                 </div>
               )}
@@ -200,7 +206,7 @@ export default function DesktopLayout({
         </section>
 
         {/* RIGHT SIDEBAR */}
-        <aside className="border-l border-slate-200 bg-white">
+        <aside className="hidden rounded-2xl border border-border bg-navigation xl:block">
           <DesktopRightSidebar />
         </aside>
       </div>

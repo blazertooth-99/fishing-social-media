@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, MapPin, Send, X } from "lucide-react";
 
@@ -22,6 +22,7 @@ import {
   type LocationPrivacy,
   type PostPrivacy,
 } from "@/lib/api/posts";
+import { usePreferences } from "@/lib/preferences";
 
 interface CreatePostProps {
   onPostCreated?: (post: ApiPost) => void;
@@ -47,16 +48,33 @@ function initials(name: string): string {
 export default function CreatePost({ onPostCreated }: CreatePostProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { displayName, avatarUrl } = useViewerProfile();
+  const prefs = usePreferences();
 
   const [expanded, setExpanded] = useState(false);
   const [content, setContent] = useState("");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const photosRef = useRef<PendingPhoto[]>([]);
   const [locationName, setLocationName] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
-  const [locationPrivacy, setLocationPrivacy] =
-    useState<LocationPrivacy>("APPROXIMATE");
-  const [privacy, setPrivacy] = useState<PostPrivacy>("PUBLIC");
+  const [locationPrivacyOverride, setLocationPrivacyOverride] =
+    useState<LocationPrivacy | null>(null);
+  const [privacyOverride, setPrivacyOverride] =
+    useState<PostPrivacy | null>(null);
+
+  const locationPrivacy =
+    locationPrivacyOverride ?? prefs.defaultLocationPrivacy;
+  const privacy = privacyOverride ?? prefs.defaultPostPrivacy;
+
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    return () => {
+      photosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    };
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
@@ -188,12 +206,12 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
   }
 
   return (
-    <Card className="overflow-hidden rounded-3xl border-slate-200 shadow-sm">
+    <Card className="overflow-hidden rounded-2xl border border-border bg-card shadow-none">
       <div className="p-4 sm:p-5">
         <div className="flex gap-3">
-          <Avatar className="h-11 w-11 shrink-0">
+          <Avatar className="h-10 w-10 shrink-0 border border-border">
             {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
-            <AvatarFallback className="text-thover">
+            <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
               {initials(displayName)}
             </AvatarFallback>
           </Avatar>
@@ -203,7 +221,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
               <button
                 type="button"
                 onClick={() => setExpanded(true)}
-                className="w-full rounded-2xl bg-slate-50 px-4 py-3 text-left text-sm text-slate-400 transition hover:bg-thover/20"
+                className="min-h-11 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-text-hover hover:text-foreground"
               >
                 What did you catch today?
               </button>
@@ -214,11 +232,11 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
                 placeholder="What did you catch today? (caption required)"
                 maxLength={1000}
                 rows={3}
-                className="resize-none rounded-2xl border-slate-200 bg-slate-50 text-sm focus-visible:ring-emerald-500"
+                className="resize-none rounded-xl border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-link focus-visible:ring-link/20"
               />
             )}
             {expanded && (
-              <p className="mt-1 text-right text-[11px] text-slate-400">
+              <p className="mt-1 text-right text-[11px] text-muted-foreground">
                 {content.trim().length}/1000
               </p>
             )}
@@ -241,7 +259,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
                 {photos.map((photo, i) => (
                   <div
                     key={`${photo.previewUrl}-${i}`}
-                    className="group relative aspect-square overflow-hidden rounded-xl bg-slate-100"
+                    className="group relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
                   >
                     <Image
                       src={photo.previewUrl}
@@ -254,7 +272,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
                       type="button"
                       onClick={() => removePhoto(i)}
                       aria-label="Remove photo"
-                      className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+                      className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
                     >
                       <X size={14} />
                     </button>
@@ -269,45 +287,47 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
                 onChange={(e) => setLocationName(e.target.value)}
                 placeholder="Spot name (e.g. Muara Citarum)"
                 maxLength={255}
-                className="rounded-xl text-sm"
+                className="h-10 rounded-xl border-border bg-background text-sm text-foreground"
               />
               <Input
                 value={latitude}
                 onChange={(e) => setLatitude(e.target.value)}
                 placeholder="Latitude* (-6.2088)"
                 inputMode="decimal"
-                className="rounded-xl text-sm"
+                className="h-10 rounded-xl border-border bg-background text-sm text-foreground"
               />
               <Input
                 value={longitude}
                 onChange={(e) => setLongitude(e.target.value)}
                 placeholder="Longitude* (106.8456)"
                 inputMode="decimal"
-                className="rounded-xl text-sm"
+                className="h-10 rounded-xl border-border bg-background text-sm text-foreground"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1 text-xs text-slate-500">
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 Location privacy
                 <select
                   value={locationPrivacy}
                   onChange={(e) =>
-                    setLocationPrivacy(e.target.value as LocationPrivacy)
+                    setLocationPrivacyOverride(e.target.value as LocationPrivacy)
                   }
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  className="h-10 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
                   <option value="APPROXIMATE">Approximate (default)</option>
                   <option value="EXACT">Exact</option>
                   <option value="PRIVATE">Private</option>
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-xs text-slate-500">
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 Post privacy
                 <select
                   value={privacy}
-                  onChange={(e) => setPrivacy(e.target.value as PostPrivacy)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  onChange={(e) =>
+                    setPrivacyOverride(e.target.value as PostPrivacy)
+                  }
+                  className="h-10 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
                   <option value="PUBLIC">Public</option>
                   <option value="FOLLOWERS_ONLY">Followers only</option>
@@ -317,13 +337,13 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
             </div>
 
             {uploadProgress && (
-              <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+              <p className="rounded-xl bg-card-section px-3 py-2 text-xs font-medium text-link">
                 {uploadProgress}
               </p>
             )}
 
             {errors.length > 0 && (
-              <div className="space-y-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+              <div className="space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
                 {errors.map((line, i) => (
                   <p key={i}>{line}</p>
                 ))}
@@ -341,7 +361,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
               setExpanded(true);
               fileRef.current?.click();
             }}
-            className="gap-2 rounded-xl text-slate-500 hover:bg-primary-hover/20"
+            className="min-h-10 gap-2 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
             <ImagePlus size={17} />
             Photo ({photos.length}/{MAX_PHOTOS})
@@ -352,7 +372,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
             variant="ghost"
             size="sm"
             onClick={() => setExpanded(true)}
-            className="gap-2 rounded-xl text-slate-500 hover:bg-primary-hover/20"
+            className="min-h-10 gap-2 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
             <MapPin size={17} />
             Location
@@ -367,7 +387,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
                 setExpanded(false);
                 setErrors([]);
               }}
-              className="rounded-xl text-slate-400"
+              className="min-h-10 rounded-xl text-muted-foreground"
             >
               Cancel
             </Button>
@@ -378,7 +398,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
-              className="gap-2 rounded-xl bg-primary px-5 hover:bg-primary-hover disabled:opacity-60"
+              className="min-h-10 gap-2 rounded-xl bg-primary px-5 text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
             >
               {submitting ? (
                 <>

@@ -36,6 +36,7 @@ import {
 import { getAvatarUrl } from "@/lib/api/media";
 import { requestBrowserNotificationPermission } from "@/lib/browser-notifications";
 import { takePendingCommentFocus } from "@/lib/notification-focus";
+import { usePreferences } from "@/lib/preferences";
 
 interface PostActionsProps {
   post: ApiPost;
@@ -92,7 +93,7 @@ function CommentItem({
     <div className={`flex gap-2.5 ${nested ? "ml-8" : ""}`}>
       <Avatar className="h-8 w-8 shrink-0">
         {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
-        <AvatarFallback className="bg-emerald-100 text-[10px] font-bold text-emerald-700">
+        <AvatarFallback className="bg-card-section text-[10px] font-bold text-primary">
           {initials(name)}
         </AvatarFallback>
       </Avatar>
@@ -100,14 +101,14 @@ function CommentItem({
         id={`comment-${comment.id}`}
         className={`min-w-0 flex-1 rounded-2xl px-3 py-2 transition-colors duration-150 ${
           highlighted
-            ? "bg-blue-50 ring-2 ring-blue-400 shadow-md"
-            : "bg-slate-50"
+            ? "bg-card-section ring-2 ring-link"
+            : "bg-muted"
         }`}
       >
         <div className="flex items-center gap-2">
-          <p className="truncate text-xs font-semibold text-slate-900">{name}</p>
+          <p className="truncate text-xs font-semibold text-foreground">{name}</p>
           {comment.created_at && (
-            <span className="shrink-0 text-[10px] text-slate-400">
+            <span className="shrink-0 text-[10px] text-muted-foreground">
               {formatRelativeTime(comment.created_at)}
             </span>
           )}
@@ -164,15 +165,15 @@ function PostPreview({
   return (
     <div className="flex flex-col">
       <div className="flex items-start gap-3 p-4">
-        <Avatar className="h-10 w-10 shrink-0 ring-2 ring-emerald-50">
+        <Avatar className="h-10 w-10 shrink-0 border border-border">
           {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
-          <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs text-white">
+          <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
             {initials(name)}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-900">{name}</p>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+          <p className="truncate text-sm font-bold text-foreground">{name}</p>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
             <span className="truncate">@{post.author_username}</span>
             <span>·</span>
             <span>{formatRelativeTime(post.created_at)}</span>
@@ -186,13 +187,13 @@ function PostPreview({
       </div>
 
       {post.content && (
-        <p className="whitespace-pre-wrap break-words px-4 pb-3 text-sm leading-6 text-slate-700">
+        <p className="whitespace-pre-wrap break-words px-4 pb-3 text-sm leading-6 text-foreground">
           {post.content}
         </p>
       )}
 
       {cover && (
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
           <Image
             src={cover}
             alt={`Catch by ${name}`}
@@ -205,7 +206,7 @@ function PostPreview({
         </div>
       )}
 
-      <div className="flex items-center gap-1 border-t border-slate-100 px-3 py-2">
+      <div className="flex items-center gap-1 border-t border-border px-3 py-2">
         <Button
           type="button"
           variant="ghost"
@@ -213,8 +214,8 @@ function PostPreview({
           onClick={onLike}
           disabled={liking}
           aria-pressed={liked}
-          className={`gap-1.5 rounded-xl text-xs ${
-            liked ? "text-red-500" : "text-slate-500 hover:text-red-500"
+          className={`min-h-10 gap-1.5 rounded-xl text-xs ${
+            liked ? "text-destructive" : "text-muted-foreground hover:text-destructive"
           }`}
         >
           {liking ? (
@@ -230,20 +231,20 @@ function PostPreview({
           variant="ghost"
           size="sm"
           onClick={onShare}
-          className="gap-1.5 rounded-xl text-xs text-slate-500"
+          className="min-h-10 gap-1.5 rounded-xl text-xs text-muted-foreground"
         >
           <Share2 size={15} />
           Share{shareCount > 0 ? ` · ${shareCount}` : ""}
         </Button>
 
-        <span className="ml-auto flex items-center gap-1.5 px-2 text-[11px] font-medium text-slate-500">
+        <span className="ml-auto flex items-center gap-1.5 px-2 text-[11px] font-medium text-muted-foreground">
           <MessageCircle size={14} /> {commentCount}
         </span>
       </div>
 
       {locationLabel && (
-        <div className="flex items-center gap-1 px-4 pb-3 text-[11px] text-emerald-600">
-          <span className="truncate">📍 {locationLabel}</span>
+        <div className="flex items-center gap-1 px-4 pb-3 text-[11px] text-link">
+          <span className="truncate">{locationLabel}</span>
         </div>
       )}
     </div>
@@ -268,6 +269,7 @@ export default function PostActions({
   const [liking, setLiking] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<ApiComment[]>([]);
+  const { hideLikeCounts: hideLikes } = usePreferences();
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -549,10 +551,12 @@ export default function PostActions({
           disabled={liking}
           aria-pressed={liked}
           aria-label={`${liked ? "Unlike" : "Like"} post`}
-          className={`gap-2 rounded-xl px-2 ${
-            compact ? "h-8 gap-1 px-2 text-[11px]" : ""
+          className={`min-h-10 gap-2 rounded-xl px-2.5 ${
+            compact ? "min-h-11 gap-1.5 px-2.5 text-xs" : ""
           } ${
-            liked ? "text-red-500" : "text-slate-500 hover:text-red-500"
+            liked
+              ? "text-destructive"
+              : "text-muted-foreground hover:text-destructive"
           }`}
         >
           {liking ? (
@@ -560,7 +564,7 @@ export default function PostActions({
           ) : (
             <Heart size={iconSize} fill={liked ? "currentColor" : "none"} />
           )}
-          {likeCount}
+          {!hideLikes && likeCount}
         </Button>
 
         <Button
@@ -569,8 +573,8 @@ export default function PostActions({
           size="sm"
           onClick={handleOpenComments}
           aria-label="View comments"
-          className={`gap-2 rounded-xl px-2 text-slate-500 ${
-            compact ? "h-8 gap-1 px-2 text-[11px]" : ""
+          className={`min-h-10 gap-2 rounded-xl px-2.5 text-muted-foreground ${
+            compact ? "min-h-11 gap-1.5 px-2.5 text-xs" : ""
           }`}
         >
           <MessageCircle size={iconSize} />
@@ -583,8 +587,8 @@ export default function PostActions({
           size="sm"
           onClick={() => void handleShare()}
           aria-label="Share post"
-          className={`gap-2 rounded-xl px-2 text-slate-500 ${
-            compact ? "h-8 gap-1 px-2 text-[11px]" : ""
+          className={`min-h-10 gap-2 rounded-xl px-2.5 text-muted-foreground ${
+            compact ? "min-h-11 gap-1.5 px-2.5 text-xs" : ""
           }`}
         >
           <Share2 size={compact ? 14 : 18} />
@@ -595,11 +599,11 @@ export default function PostActions({
       {(actionError || notice) && (
         <div className="mt-1 px-2">
           {actionError ? (
-            <p role="alert" className="text-[11px] font-medium text-red-600">
+            <p role="alert" className="text-[11px] font-medium text-destructive">
               {actionError}
             </p>
           ) : (
-            <p role="status" className="text-[11px] font-medium text-emerald-600">
+            <p role="status" className="text-[11px] font-medium text-icon">
               {notice}
             </p>
           )}
@@ -607,9 +611,9 @@ export default function PostActions({
       )}
 
       <Dialog open={commentsOpen} onOpenChange={setCommentsOpen}>
-        <DialogContent className="w-[95vw] max-w-2xl overflow-hidden rounded-3xl p-0">
+        <DialogContent className="w-[95vw] max-w-2xl overflow-hidden rounded-3xl border border-border bg-card p-0 text-foreground">
           <div className="flex max-h-[90vh] flex-col">
-            <div className="min-h-0 max-h-[45vh] shrink-0 overflow-y-auto border-b border-slate-100 bg-slate-50/50">
+            <div className="min-h-0 max-h-[45vh] shrink-0 overflow-y-auto border-b border-border bg-background/60">
               <PostPreview
                 post={post}
                 likeCount={likeCount}
@@ -625,14 +629,14 @@ export default function PostActions({
                   {actionError ? (
                     <p
                       role="alert"
-                      className="text-[11px] font-medium text-red-600"
+                      className="text-[11px] font-medium text-destructive"
                     >
                       {actionError}
                     </p>
                   ) : (
                     <p
                       role="status"
-                      className="text-[11px] font-medium text-emerald-600"
+                      className="text-[11px] font-medium text-icon"
                     >
                       {notice}
                     </p>
@@ -641,7 +645,7 @@ export default function PostActions({
               )}
             </div>
 
-            <DialogHeader className="border-b border-slate-100 px-5 py-4 pr-14">
+            <DialogHeader className="border-b border-border px-5 py-4 pr-14">
               <DialogTitle>Comments</DialogTitle>
               <DialogDescription>
                 {commentCount} {commentCount === 1 ? "comment" : "comments"} on
@@ -651,13 +655,13 @@ export default function PostActions({
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-3">
                 {commentsLoading && comments.length === 0 && (
-                  <p className="py-4 text-center text-xs text-slate-400">
-                    Loading comments…
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    Loading comments...
                   </p>
                 )}
 
                 {commentsError && (
-                  <div className="space-y-2 rounded-2xl bg-red-50 px-3 py-2 text-xs text-red-600">
+                  <div className="space-y-2 rounded-2xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
                     <p>{commentsError}</p>
                     <button
                       type="button"
@@ -670,7 +674,7 @@ export default function PostActions({
                 )}
 
                 {!commentsLoading && !commentsError && comments.length === 0 && (
-                  <p className="py-4 text-center text-xs text-slate-400">
+                  <p className="py-4 text-center text-xs text-muted-foreground">
                     No comments yet. Be the first to comment.
                   </p>
                 )}
@@ -702,20 +706,20 @@ export default function PostActions({
                     disabled={commentsLoading}
                     className="w-full rounded-full text-xs"
                   >
-                    {commentsLoading ? "Loading…" : "Load more comments"}
+                    {commentsLoading ? "Loading..." : "Load more comments"}
                   </Button>
                 )}
               </div>
 
               <form
                 onSubmit={handleSubmitComment}
-                className="space-y-2 border-t border-slate-100 px-5 py-3"
+                className="space-y-2 border-t border-border px-5 py-3"
               >
                 {replyTo && (
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between rounded-xl bg-muted px-3 py-2 text-[11px] text-muted-foreground">
                     <span>
                       Replying to{" "}
-                      <strong className="text-slate-800">
+                      <strong className="text-foreground">
                         {replyTo.author_display_name || replyTo.author_username}
                       </strong>
                     </span>
@@ -733,17 +737,17 @@ export default function PostActions({
                   onChange={(event) => setCommentText(event.target.value)}
                   maxLength={1000}
                   rows={2}
-                  placeholder="Write a comment…"
-                  className="resize-none rounded-2xl text-sm"
+                  placeholder="Write a comment..."
+                  className="resize-none rounded-2xl border-border bg-background text-sm text-foreground"
                 />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-muted-foreground">
                     {currentUserId ? "" : "Log in to comment"}
                   </span>
                   <Button
                     type="submit"
                     disabled={submittingComment || commentText.trim().length === 0}
-                    className="gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+                    className="min-h-10 gap-2 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
                   >
                     {submittingComment && (
                       <Loader2 size={14} className="animate-spin" />

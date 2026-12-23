@@ -3,10 +3,26 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, Check, Fish, Link2, UserMinus, UserPlus } from "lucide-react";
+import {
+  ArrowLeft,
+  Ban,
+  Check,
+  Fish,
+  Link2,
+  UserMinus,
+  UserPlus,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import type { UserProfile } from "@/lib/api/profile";
 import { getAvatarUrl } from "@/lib/api/media";
@@ -17,8 +33,11 @@ import {
   type ApiPost,
 } from "@/lib/api/posts";
 import {
+  blockUser,
   extractSocialErrorMessage,
   followUser,
+  listBlockedUsers,
+  unblockUser,
   unfollowUser,
 } from "@/lib/api/social";
 import DesktopFishingPost from "@/app/components/desktop/desktop-fishing-post";
@@ -29,12 +48,14 @@ import FollowListDialog, {
 
 interface PublicProfileViewProps {
   profile: UserProfile;
+  viewerUserId?: string | null;
   isDesktop?: boolean;
   onRelationshipChange?: (profile: UserProfile) => void;
 }
 
 export function PublicProfileView({
   profile,
+  viewerUserId = null,
   isDesktop = false,
   onRelationshipChange,
 }: PublicProfileViewProps) {
@@ -52,14 +73,76 @@ export function PublicProfileView({
   const [followDialogOpen, setFollowDialogOpen] = useState(false);
   const [followInitialTab, setFollowInitialTab] =
     useState<FollowListTab>("followers");
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockLoading, setBlockLoading] = useState(false);
+  const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
 
   const isFollowing = profile.relationship === "FOLLOWING";
   const isSelf = profile.relationship === "SELF";
 
+  useEffect(() => {
+    if (isSelf) return;
+    let cancelled = false;
+    listBlockedUsers({ limit: 100 })
+      .then((blocked) => {
+        if (cancelled) return;
+        setIsBlocked(
+          blocked.some(
+            (u) =>
+              u.user_id === profile.user_id || u.username === profile.username,
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isSelf, profile.user_id, profile.username]);
+
+  async function handleToggleBlock() {
+    if (blockLoading || isSelf) return;
+    try {
+      setBlockLoading(true);
+      setFollowError(null);
+      if (isBlocked) {
+        await unblockUser(profile.username);
+        setIsBlocked(false);
+        showToast(`Unblocked @${profile.username}`);
+      } else {
+        await blockUser(profile.username);
+        setIsBlocked(true);
+        setBlockConfirmOpen(false);
+        showToast(`Blocked @${profile.username}`);
+      }
+    } catch (err) {
+      setFollowError(
+        extractSocialErrorMessage(err, "Failed to update block status."),
+      );
+    } finally {
+      setBlockLoading(false);
+    }
+  }
+
+  const toastTimerRef = React.useRef<number | null>(null);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2500);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadUserPosts = React.useCallback(async () => {
     try {
@@ -75,7 +158,9 @@ export function PublicProfileView({
   }, [profile.user_id]);
 
   useEffect(() => {
-    loadUserPosts();
+    queueMicrotask(() => {
+      void loadUserPosts();
+    });
   }, [loadUserPosts]);
 
   function handlePostUpdated(updated: ApiPost) {
@@ -135,7 +220,7 @@ export function PublicProfileView({
     profile.display_name?.trim().slice(0, 2).toUpperCase() || "AN";
 
   return (
-    <div className="mx-auto rounded-3xl border-slate-100 bg-white shadow-sm p-6">
+    <div className="mx-auto rounded-2xl border border-border bg-card p-4 sm:p-6">
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl dark:bg-white dark:text-slate-900 animate-in fade-in slide-in-from-bottom-2">
           <Check size={16} className="text-emerald-400 dark:text-emerald-600" />
@@ -159,14 +244,35 @@ export function PublicProfileView({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopyLink}
-          title="Salin tautan profil"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <Link2 size={18} strokeWidth={2} />
-        </button>
+        <div className="flex items-center gap-2">
+          {!isSelf && (
+            <button
+              type="button"
+              onClick={() =>
+                isBlocked ? void handleToggleBlock() : setBlockConfirmOpen(true)
+              }
+              disabled={blockLoading}
+              title={isBlocked ? "Unblock user" : "Block user"}
+              aria-label={isBlocked ? "Unblock user" : "Block user"}
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                isBlocked
+                  ? "border-destructive/40 bg-destructive/10 text-destructive"
+                  : "border-border bg-card text-foreground hover:bg-text-hover"
+              }`}
+            >
+              <Ban size={14} />
+              <span>{isBlocked ? "Unblock" : "Block"}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            title="Salin tautan profil"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <Link2 size={18} strokeWidth={2} />
+          </button>
+        </div>
       </header>
 
       {/* PROFILE HEADER */}
@@ -245,9 +351,9 @@ export function PublicProfileView({
               type="button"
               onClick={() => router.push("/profile")}
               variant="outline"
-              className="w-full h-11 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300/80 dark:hover:bg-slate-700/80 text-slate-900 dark:text-white font-semibold text-sm transition-all"
+              className="h-11 w-full rounded-xl border border-border bg-muted font-semibold text-sm text-foreground hover:bg-text-hover"
             >
-              Ini profil Anda — Buka Profil Saya
+              Ini profil Anda. Buka Profil Saya
             </Button>
           ) : (
             <>
@@ -346,14 +452,14 @@ export function PublicProfileView({
                   <DesktopFishingPost
                     key={post.id}
                     post={post}
-                    currentUserId={profile.user_id}
+                    currentUserId={viewerUserId}
                     onPostUpdated={handlePostUpdated}
                   />
                 ) : (
                   <MobileFishingPost
                     key={post.id}
                     post={post}
-                    currentUserId={profile.user_id}
+                    currentUserId={viewerUserId}
                     onPostUpdated={handlePostUpdated}
                   />
                 ),
@@ -439,6 +545,36 @@ export function PublicProfileView({
         followersCount={profile.followers_count ?? 0}
         followingCount={profile.following_count ?? 0}
       />
+
+      <Dialog open={blockConfirmOpen} onOpenChange={setBlockConfirmOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Block @{profile.username}?</DialogTitle>
+            <DialogDescription>
+              They will no longer be able to view your profile or interact with
+              your posts.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setBlockConfirmOpen(false)}
+              disabled={blockLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => void handleToggleBlock()}
+              disabled={blockLoading}
+            >
+              {blockLoading ? "Blocking..." : "Block user"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

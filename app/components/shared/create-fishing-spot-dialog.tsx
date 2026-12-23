@@ -193,7 +193,7 @@ export default function CreateFishingSpotDialog({
             </div>
           </div>
           {errors.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-red-50 p-3 text-xs text-red-600">
+            <ul className="space-y-1 rounded-lg bg-destructive/10 p-3 text-xs text-destructive">
               {errors.map((message) => (
                 <li key={message}>{message}</li>
               ))}

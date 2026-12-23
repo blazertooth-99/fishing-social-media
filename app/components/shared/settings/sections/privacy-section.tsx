@@ -1,518 +1,433 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  LockKeyhole,
-  AtSign,
-  VolumeX,
-  EyeOff,
-  UserX,
-  HeartOff,
-  Activity,
-  ChevronRight,
   Check,
-  Plus,
-  X,
-  ShieldAlert,
+  ChevronRight,
+  Globe,
+  HeartOff,
+  Loader2,
+  LockKeyhole,
+  MapPin,
+  RefreshCw,
+  UserPlus,
+  UserX,
 } from "lucide-react";
+
 import { SettingsToggle } from "../components/settings-toggle";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
+import { getAvatarUrl } from "@/lib/api/media";
+import {
+  blockUser,
+  extractSocialErrorMessage,
+  listBlockedUsers,
+  unblockUser,
+  type ApiFollowUser,
+} from "@/lib/api/social";
+import { updatePreferences, usePreferences } from "@/lib/preferences";
+
 export function PrivacySection() {
-  const [isPrivate, setIsPrivate] = useState(false);
-  const [mentionSetting, setMentionSetting] = useState<"everyone" | "following" | "none">("everyone");
-  const [isMentionOpen, setIsMentionOpen] = useState(false);
-  
-  const [hideLikesAndShares, setHideLikesAndShares] = useState(false);
-  const [activeStatus, setActiveStatus] = useState(true);
-  const [filterOffensive, setFilterOffensive] = useState(true);
+  const {
+    defaultPostPrivacy,
+    defaultLocationPrivacy,
+    hideLikeCounts,
+  } = usePreferences();
 
-  // Hidden words
-  const [isWordsModalOpen, setIsWordsModalOpen] = useState(false);
-  const [customWords, setCustomWords] = useState<string[]>(["toxic", "clickbait", "iklan"]);
-  const [newWord, setNewWord] = useState("");
-
-  // Muted accounts
-  const [isMutedModalOpen, setIsMutedModalOpen] = useState(false);
-  const [mutedUsers, setMutedUsers] = useState([
-    { id: "1", name: "Rian Pemancing Malam", username: "rian_strike99", avatar: "🎣" },
-    { id: "2", name: "Toko Umpan Express", username: "toko_umpan_iklan", avatar: "🏪" },
-  ]);
-
-  // Blocked accounts
+  // Blocked users from GET /api/v1/users/blocks
   const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
-  const [blockedUsers, setBlockedUsers] = useState([
-    { id: "10", name: "Akun Spam Ikan", username: "ikan_bonus_xyz", avatar: "🚫" },
-  ]);
+  const [blockedUsers, setBlockedUsers] = useState<ApiFollowUser[]>([]);
+  const [blockedLoading, setBlockedLoading] = useState(true);
+  const [blockedError, setBlockedError] = useState<string | null>(null);
+  const [blockUsernameInput, setBlockUsernameInput] = useState("");
+  const [blockingPending, setBlockingPending] = useState(false);
+  const [unblockingUsername, setUnblockingUsername] = useState<string | null>(
+    null,
+  );
+  const [blockActionError, setBlockActionError] = useState<string | null>(null);
 
-  // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 2800);
-  };
-
-  const handleAddWord = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newWord.trim().toLowerCase();
-    if (trimmed && !customWords.includes(trimmed)) {
-      setCustomWords([...customWords, trimmed]);
-      setNewWord("");
-      showToast(`Kata "${trimmed}" ditambahkan ke filter`);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
     }
-  };
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2800);
+  }, []);
 
-  const handleRemoveWord = (word: string) => {
-    setCustomWords(customWords.filter((w) => w !== word));
-    showToast(`Kata "${word}" dihapus dari filter`);
-  };
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
-  const handleUnmute = (id: string, name: string) => {
-    setMutedUsers(mutedUsers.filter((u) => u.id !== id));
-    showToast(`${name} telah dibatalkan bisukannya`);
-  };
+  const loadBlocked = useCallback(async () => {
+    try {
+      setBlockedLoading(true);
+      setBlockedError(null);
+      const list = await listBlockedUsers({ limit: 50 });
+      setBlockedUsers(list);
+    } catch (err) {
+      setBlockedError(
+        extractSocialErrorMessage(err, "Failed to load blocked users"),
+      );
+    } finally {
+      setBlockedLoading(false);
+    }
+  }, []);
 
-  const handleUnblock = (id: string, name: string) => {
-    setBlockedUsers(blockedUsers.filter((u) => u.id !== id));
-    showToast(`Blokir terhadap ${name} telah dibuka`);
-  };
+  useEffect(() => {
+    queueMicrotask(() => {
+      void loadBlocked();
+    });
+  }, [loadBlocked]);
+
+  async function handleBlockUser(e: React.FormEvent) {
+    e.preventDefault();
+    const target = blockUsernameInput.trim().replace(/^@/, "");
+    if (!target || blockingPending) return;
+    try {
+      setBlockingPending(true);
+      setBlockActionError(null);
+      await blockUser(target);
+      setBlockUsernameInput("");
+      await loadBlocked();
+      showToast(`Blocked @${target}`);
+    } catch (err) {
+      setBlockActionError(
+        extractSocialErrorMessage(err, "Could not block user"),
+      );
+    } finally {
+      setBlockingPending(false);
+    }
+  }
+
+  async function handleUnblock(username: string) {
+    if (unblockingUsername) return;
+    try {
+      setUnblockingUsername(username);
+      setBlockActionError(null);
+      await unblockUser(username);
+      setBlockedUsers((prev) => prev.filter((u) => u.username !== username));
+      showToast(`Unblocked @${username}`);
+    } catch (err) {
+      setBlockActionError(
+        extractSocialErrorMessage(err, "Could not unblock user"),
+      );
+    } finally {
+      setUnblockingUsername(null);
+    }
+  }
 
   return (
     <div className="space-y-6">
-      {/* Toast Feedback */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl animate-in fade-in slide-in-from-bottom-2">
-          <Check size={16} className="text-emerald-400" />
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl border border-border bg-primary px-4 py-3 text-sm text-primary-foreground shadow-lg"
+        >
+          <Check size={16} className="text-[#9EEAFF]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Main Privacy Group */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-        {/* Private Profile Toggle */}
-        <div className="flex items-start justify-between gap-4 p-5">
-          <div className="flex gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <LockKeyhole size={20} strokeWidth={1.8} />
+      {/* DEFAULT POST & LOCATION PRIVACY */}
+      <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
+        <div className="p-5">
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <Globe size={19} strokeWidth={1.8} />
             </div>
-            <div>
-              <p className="text-base font-semibold text-slate-900">Profil Privat</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Saat profil Anda privat, hanya pemancing yang Anda setujui yang dapat melihat kiriman,
-                spot pancing rahasia, dan foto tangkapan Anda.
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">
+                Default Post Privacy
               </p>
-            </div>
-          </div>
-          <SettingsToggle
-            checked={isPrivate}
-            onCheckedChange={(val) => {
-              setIsPrivate(val);
-              showToast(val ? "Profil sekarang privat" : "Profil sekarang publik");
-            }}
-            ariaLabel="Toggle profil privat"
-          />
-        </div>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Applied automatically when you open the post composer.
+              </p>
 
-        <div className="h-px bg-slate-100" />
-
-        {/* Mentions & Tags */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setIsMentionOpen(!isMentionOpen)}
-            className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80"
-          >
-            <div className="flex items-center gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                <AtSign size={20} strokeWidth={1.8} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-900">Sebutan (@mentions) & Tanda</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {mentionSetting === "everyone"
-                    ? "Semua Orang"
-                    : mentionSetting === "following"
-                    ? "Hanya Angler yang Anda Ikuti"
-                    : "Tidak Seorang Pun"}
-                </p>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    { id: "PUBLIC", label: "Public" },
+                    { id: "FOLLOWERS_ONLY", label: "Followers only" },
+                    { id: "PRIVATE", label: "Private" },
+                  ] as const
+                ).map((opt) => {
+                  const active = defaultPostPrivacy === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        updatePreferences({ defaultPostPrivacy: opt.id });
+                        showToast(`Default post privacy: ${opt.label}`);
+                      }}
+                      className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:bg-text-hover"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <ChevronRight
-              size={18}
-              className={`text-slate-400 transition-transform duration-200 ${
-                isMentionOpen ? "rotate-90" : ""
-              }`}
-            />
-          </button>
-
-          {/* Mentions Dropdown Options */}
-          {isMentionOpen && (
-            <div className="border-t border-slate-100 bg-slate-50/60 p-3 space-y-1">
-              {[
-                { id: "everyone", label: "Semua Orang", desc: "Siapapun dapat menyebut Anda di postingan atau komentar" },
-                { id: "following", label: "Hanya yang Diikuti", desc: "Hanya akun yang Anda ikuti yang dapat menyebut Anda" },
-                { id: "none", label: "Tidak Seorang Pun", desc: "Tidak ada yang dapat menyebut atau menandai Anda" },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setMentionSetting(opt.id as any);
-                    setIsMentionOpen(false);
-                    showToast(`Pengaturan sebutan diubah ke "${opt.label}"`);
-                  }}
-                  className="flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors hover:bg-white"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-slate-800">{opt.label}</p>
-                    <p className="text-xs text-slate-400">{opt.desc}</p>
-                  </div>
-                  {mentionSetting === opt.id && (
-                    <Check size={18} className="text-emerald-600" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
 
-        <div className="h-px bg-slate-100" />
-
-        {/* Muted Accounts */}
-        <button
-          type="button"
-          onClick={() => setIsMutedModalOpen(true)}
-          className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80"
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <VolumeX size={20} strokeWidth={1.8} />
+        <div className="p-5">
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <MapPin size={19} strokeWidth={1.8} />
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Profil yang Dibisukan</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {mutedUsers.length > 0 ? `${mutedUsers.length} akun dibisukan` : "Tidak ada akun yang dibisukan"}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">
+                Default Catch Location Privacy
               </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Protect secret fishing spots. Approximate shifts coordinates to
+                a 2 km grid.
+              </p>
+
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    { id: "APPROXIMATE", label: "Approximate (2 km)" },
+                    { id: "EXACT", label: "Exact GPS" },
+                    { id: "PRIVATE", label: "Private" },
+                  ] as const
+                ).map((opt) => {
+                  const active = defaultLocationPrivacy === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        updatePreferences({ defaultLocationPrivacy: opt.id });
+                        showToast(`Default location privacy: ${opt.label}`);
+                      }}
+                      className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:bg-text-hover"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-          <ChevronRight size={18} className="text-slate-400" />
-        </button>
+        </div>
 
-        <div className="h-px bg-slate-100" />
-
-        {/* Hidden Words & Comments Filter */}
-        <button
-          type="button"
-          onClick={() => setIsWordsModalOpen(true)}
-          className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80"
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <EyeOff size={20} strokeWidth={1.8} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Kata yang Disembunyikan</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Filter komentar kasar, spam ulasan spot, atau kata kustom ({customWords.length} kata aktif)
-              </p>
-            </div>
-          </div>
-          <ChevronRight size={18} className="text-slate-400" />
-        </button>
-
-        <div className="h-px bg-slate-100" />
-
-        {/* Blocked Profiles */}
+        {/* BLOCKED PROFILES */}
         <button
           type="button"
           onClick={() => setIsBlockedModalOpen(true)}
-          className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80"
+          className="flex min-h-14 w-full items-center justify-between p-5 text-left transition-colors hover:bg-text-hover"
         >
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <UserX size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+              <UserX size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">Profil yang Diblokir</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {blockedUsers.length > 0 ? `${blockedUsers.length} akun diblokir` : "Tidak ada akun diblokir"}
+              <p className="text-sm font-semibold text-foreground">
+                Blocked Accounts
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {blockedLoading
+                  ? "Loading blocked list..."
+                  : blockedUsers.length > 0
+                    ? `${blockedUsers.length} account${blockedUsers.length === 1 ? "" : "s"} blocked`
+                    : "No blocked accounts"}
               </p>
             </div>
           </div>
-          <ChevronRight size={18} className="text-slate-400" />
+          <ChevronRight size={18} className="text-muted-foreground" />
         </button>
       </div>
 
-      {/* Interactions & Display Group */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Interaksi & Tampilan Sosial
+      {/* FEED DISPLAY */}
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Feed &amp; Interactions
       </h3>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-        {/* Hide Likes & Share counts */}
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <HeartOff size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <HeartOff size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">Sembunyikan Suka & Bagikan</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Total jumlah suka dan bagikan dari akun lain tidak akan terlihat di feed Anda.
+              <p className="text-sm font-semibold text-foreground">
+                Hide Like Counts
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Hide numerical like counts on feed posts while keeping like
+                actions active.
               </p>
             </div>
           </div>
           <SettingsToggle
-            checked={hideLikesAndShares}
+            checked={hideLikeCounts}
             onCheckedChange={(val) => {
-              setHideLikesAndShares(val);
-              showToast(val ? "Jumlah suka disembunyikan" : "Jumlah suka ditampilkan");
+              updatePreferences({ hideLikeCounts: val });
+              showToast(val ? "Like counts hidden" : "Like counts visible");
             }}
-            ariaLabel="Toggle sembunyikan suka dan bagikan"
-          />
-        </div>
-
-        <div className="h-px bg-slate-100" />
-
-        {/* Active Status */}
-        <div className="flex items-center justify-between gap-4 p-5">
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Activity size={20} strokeWidth={1.8} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Status Aktif (Online)</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Izinkan angler yang Anda ikuti melihat tanda saat Anda aktif di Fishing Community.
-              </p>
-            </div>
-          </div>
-          <SettingsToggle
-            checked={activeStatus}
-            onCheckedChange={(val) => {
-              setActiveStatus(val);
-              showToast(val ? "Status aktif dinyalakan" : "Status aktif dinonaktifkan");
-            }}
-            ariaLabel="Toggle status aktif"
+            ariaLabel="Toggle hide like counts"
           />
         </div>
       </div>
 
-      {/* ================= MODAL: MUTED ACCOUNTS ================= */}
-      {isMutedModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <VolumeX size={20} className="text-slate-700" />
-                <h3 className="text-base font-bold text-slate-900">Profil yang Dibisukan</h3>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsMutedModalOpen(false)}
-                className="rounded-full h-8 w-8 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </Button>
-            </div>
+      {/* BLOCKED ACCOUNTS DIALOG */}
+      <Dialog open={isBlockedModalOpen} onOpenChange={setIsBlockedModalOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <LockKeyhole size={18} className="text-destructive" />
+              Blocked Accounts
+            </DialogTitle>
+            <DialogDescription>
+              Blocked users cannot view your profile or interact with your
+              posts.
+            </DialogDescription>
+          </DialogHeader>
 
-            <p className="mt-3 text-xs text-slate-500">
-              Postingan dan balasan dari akun ini tidak akan muncul di timeline Anda, tetapi mereka tidak tahu bahwa mereka dibisukan.
-            </p>
-
-            <div className="mt-4 max-h-60 space-y-2 overflow-y-auto">
-              {mutedUsers.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">
-                  Tidak ada akun yang sedang dibisukan.
-                </div>
+          <form onSubmit={handleBlockUser} className="flex gap-2">
+            <Input
+              value={blockUsernameInput}
+              onChange={(e) => setBlockUsernameInput(e.target.value)}
+              placeholder="Username to block (e.g. spam_angler)"
+              aria-label="Username to block"
+              className="h-10 rounded-xl border-border bg-background text-sm"
+            />
+            <Button
+              type="submit"
+              disabled={blockingPending || !blockUsernameInput.trim()}
+              className="min-h-10 shrink-0 gap-1.5 rounded-xl bg-primary text-xs text-primary-foreground hover:bg-primary-hover"
+            >
+              {blockingPending ? (
+                <Loader2 size={14} className="animate-spin" />
               ) : (
-                mutedUsers.map((u) => (
-                  <div
-                    key={u.id}
-                    className="flex items-center justify-between rounded-2xl bg-slate-50 p-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-base">
-                        {u.avatar}
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-slate-900">{u.name}</p>
-                        <p className="text-[11px] text-slate-500">@{u.username}</p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleUnmute(u.id, u.name)}
-                      className="h-8 rounded-full border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-200"
-                    >
-                      Batal Bisukan
-                    </Button>
-                  </div>
-                ))
+                <UserPlus size={14} />
               )}
-            </div>
+              Block
+            </Button>
+          </form>
 
-            <div className="mt-6 flex justify-end">
-              <Button
-                onClick={() => setIsMutedModalOpen(false)}
-                className="w-full rounded-full bg-slate-900 text-white hover:bg-slate-800"
-              >
-                Selesai
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================= MODAL: BLOCKED ACCOUNTS ================= */}
-      {isBlockedModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <UserX size={20} className="text-red-500" />
-                <h3 className="text-base font-bold text-slate-900">Profil yang Diblokir</h3>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsBlockedModalOpen(false)}
-                className="rounded-full h-8 w-8 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </Button>
-            </div>
-
-            <p className="mt-3 text-xs text-slate-500">
-              Pengguna yang diblokir tidak dapat mencari profil Anda, melihat postingan tangkapan, atau mengirim pesan pribadi.
+          {blockActionError && (
+            <p className="text-xs font-medium text-destructive">
+              {blockActionError}
             </p>
+          )}
 
-            <div className="mt-4 max-h-60 space-y-2 overflow-y-auto">
-              {blockedUsers.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">
-                  Tidak ada pengguna yang diblokir.
-                </div>
-              ) : (
-                blockedUsers.map((u) => (
+          <div className="max-h-64 space-y-2 overflow-y-auto">
+            {blockedLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 2 }).map((_, i) => (
                   <div
-                    key={u.id}
-                    className="flex items-center justify-between rounded-2xl bg-slate-50 p-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-base">
-                        {u.avatar}
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-slate-900">{u.name}</p>
-                        <p className="text-[11px] text-slate-500">@{u.username}</p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleUnblock(u.id, u.name)}
-                      className="h-8 rounded-full border-red-200 text-xs font-medium text-red-600 hover:bg-red-50"
-                    >
-                      Buka Blokir
-                    </Button>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="mt-6 flex justify-end">
-              <Button
-                onClick={() => setIsBlockedModalOpen(false)}
-                className="w-full rounded-full bg-slate-900 text-white hover:bg-slate-800"
-              >
-                Tutup
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================= MODAL: HIDDEN WORDS ================= */}
-      {isWordsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <EyeOff size={20} className="text-slate-700" />
-                <h3 className="text-base font-bold text-slate-900">Kata yang Disembunyikan</h3>
+                    key={i}
+                    className="h-14 animate-pulse rounded-xl bg-muted"
+                  />
+                ))}
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsWordsModalOpen(false)}
-                className="rounded-full h-8 w-8 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </Button>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 p-4">
-              <div>
-                <p className="text-xs font-semibold text-slate-900">Filter Otomatis</p>
-                <p className="text-[11px] text-slate-500">Sembunyikan komentar ofensif & spam otomatis</p>
-              </div>
-              <SettingsToggle
-                checked={filterOffensive}
-                onCheckedChange={setFilterOffensive}
-              />
-            </div>
-
-            <form onSubmit={handleAddWord} className="mt-4 flex gap-2">
-              <Input
-                placeholder="Tambahkan kata terlarang..."
-                value={newWord}
-                onChange={(e) => setNewWord(e.target.value)}
-                className="rounded-xl border-slate-200 text-xs"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                className="shrink-0 rounded-xl bg-slate-900 px-4 text-xs text-white hover:bg-slate-800"
-              >
-                <Plus size={16} className="mr-1" /> Tambah
-              </Button>
-            </form>
-
-            <div className="mt-4 flex flex-wrap gap-2 max-h-40 overflow-y-auto">
-              {customWords.map((word) => (
-                <span
-                  key={word}
-                  className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
+            ) : blockedError ? (
+              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                <p>{blockedError}</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void loadBlocked()}
+                  className="mt-2 gap-1.5"
                 >
-                  {word}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveWord(word)}
-                    className="hover:text-red-500"
+                  <RefreshCw size={12} />
+                  Retry
+                </Button>
+              </div>
+            ) : blockedUsers.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                You have not blocked any accounts.
+              </div>
+            ) : (
+              blockedUsers.map((u) => {
+                const avatar = getAvatarUrl(u.avatar_media_id);
+                return (
+                  <div
+                    key={u.user_id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-3"
                   >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-            </div>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Avatar className="h-9 w-9 shrink-0">
+                        {avatar && (
+                          <AvatarImage src={avatar} alt={u.display_name} />
+                        )}
+                        <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
+                          {(u.display_name || u.username)
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-foreground">
+                          {u.display_name}
+                        </p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          @{u.username}
+                        </p>
+                      </div>
+                    </div>
 
-            <div className="mt-6 flex justify-end">
-              <Button
-                onClick={() => setIsWordsModalOpen(false)}
-                className="w-full rounded-full bg-slate-900 text-white hover:bg-slate-800"
-              >
-                Selesai
-              </Button>
-            </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={unblockingUsername === u.username}
+                      onClick={() => void handleUnblock(u.username)}
+                      className="min-h-9 shrink-0 rounded-full border-destructive/30 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                    >
+                      {unblockingUsername === u.username
+                        ? "Unblocking..."
+                        : "Unblock"}
+                    </Button>
+                  </div>
+                );
+              })
+            )}
           </div>
-        </div>
-      )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsBlockedModalOpen(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

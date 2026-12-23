@@ -128,7 +128,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
 
   useEffect(() => {
-    refreshSession();
+    queueMicrotask(() => {
+      void refreshSession();
+    });
   }, [refreshSession]);
 
   /**

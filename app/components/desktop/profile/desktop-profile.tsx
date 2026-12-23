@@ -1,7 +1,10 @@
 "use client";
 
 import DesktopSidebar from "@/app/components/desktop/desktop-sidebar";
-import { ThreadsProfileView, ProfileUpdateData } from "@/app/components/shared/profile/threads-profile-view";
+import {
+  ThreadsProfileView,
+  ProfileUpdateData,
+} from "@/app/components/shared/profile/threads-profile-view";
 import type { UserProfile } from "@/lib/api/profile";
 
 interface DesktopProfileProps {
@@ -16,15 +19,15 @@ export default function DesktopProfile({
   onUpdateProfile,
 }: DesktopProfileProps) {
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-200">
-      <div className="mx-auto max-w-[1400px] grid grid-cols-[240px_minmax(0,680px)_300px] gap-8 px-8 py-8">
+    <main className="min-h-screen bg-background text-foreground transition-colors duration-200">
+      <div className="mx-auto grid max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,680px)] xl:gap-8">
         {/* DESKTOP LEFT SIDEBAR */}
-        <aside className="border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <aside className="rounded-2xl border border-border bg-navigation">
           <DesktopSidebar />
         </aside>
 
         {/* THREADS PROFILE MAIN VIEW */}
-        <section className="min-w-0 max-w-3xl w-full min-h-screen">
+        <section className="min-w-0 w-full max-w-[660px] mx-auto">
           <ThreadsProfileView
             profile={profile}
             saving={saving}

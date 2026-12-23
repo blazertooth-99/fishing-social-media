@@ -55,8 +55,12 @@ export default function CommunityTag({ communityId, className }: CommunityTagPro
   useEffect(() => {
     let cancelled = false;
     if (detailCache.has(communityId)) {
-      setCommunity(detailCache.get(communityId) ?? null);
-      return;
+      queueMicrotask(() => {
+        if (!cancelled) setCommunity(detailCache.get(communityId) ?? null);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     void loadCommunity(communityId).then((detail) => {
       if (!cancelled) setCommunity(detail);

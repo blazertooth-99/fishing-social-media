@@ -1,10 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, Pencil } from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import { MapPin, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,13 +22,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import Image from "next/image";
-
 import EditPostDialog from "@/app/components/shared/post/edit-post-dialog";
 import CommunityTag from "@/app/components/shared/post/community-tag";
 import PostActions from "@/app/components/shared/post/post-actions";
 
 import {
+  deletePost,
+  extractApiErrorMessage,
   formatRelativeTime,
   resolveMediaUrl,
   type ApiPost,
@@ -27,9 +37,9 @@ import { getAvatarUrl } from "@/lib/api/media";
 
 interface MobileFishingPostProps {
   post: ApiPost;
-  /** Viewer id — Edit option only shows when it matches the post author. */
   currentUserId?: string | null;
   onPostUpdated?: (post: ApiPost) => void;
+  onPostDeleted?: (postId: string) => void;
   focusComments?: boolean;
   requestedCommentId?: string | null;
   highlightRecentComment?: boolean;
@@ -49,12 +59,17 @@ export default function MobileFishingPost({
   post,
   currentUserId,
   onPostUpdated,
+  onPostDeleted,
   focusComments = false,
   requestedCommentId = null,
   highlightRecentComment = false,
   allowAutoOpen = false,
 }: MobileFishingPostProps) {
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const isOwner = Boolean(currentUserId) && currentUserId === post.author_id;
   const authorName = post.author_display_name || post.author_username;
   const avatarUrl = getAvatarUrl(post.author_avatar_media_id);
@@ -67,26 +82,49 @@ export default function MobileFishingPost({
       ? "Private location"
       : (post.location.name ?? "Shared location");
 
+  async function handleConfirmDelete() {
+    if (deleting) return;
+    try {
+      setDeleting(true);
+      setDeleteError(null);
+      await deletePost(post.id);
+      setDeleteOpen(false);
+      onPostDeleted?.(post.id);
+    } catch (err) {
+      setDeleteError(extractApiErrorMessage(err, "Failed to delete post"));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
-    <article className="mobile-post overflow-hidden rounded-2xl bg-white shadow-sm">
+    <article className="mobile-post overflow-hidden rounded-2xl border border-border bg-card">
       {/* USER */}
-      <div className="flex items-center justify-between px-3 py-3">
-        <div className="flex items-center gap-2">
-          <Avatar className="h-9 w-9">
-            {avatarUrl && <AvatarImage src={avatarUrl} alt={authorName} />}
-            <AvatarFallback className="bg-emerald-100 text-emerald-700">
-              {initials(authorName)}
-            </AvatarFallback>
-          </Avatar>
+      <div className="flex items-center justify-between px-3.5 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            href={`/users/${encodeURIComponent(post.author_username)}`}
+            aria-label={`View ${authorName}'s profile`}
+          >
+            <Avatar className="h-9 w-9 border border-border">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={authorName} />}
+              <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
+                {initials(authorName)}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <p className="truncate text-sm font-bold text-slate-900">
+              <Link
+                href={`/users/${encodeURIComponent(post.author_username)}`}
+                className="truncate text-sm font-semibold text-foreground hover:underline"
+              >
                 {post.author_display_name}
-              </p>
+              </Link>
 
-              <span className="shrink-0 text-[10px] text-slate-400">
-                • {formatRelativeTime(post.created_at)}
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                · {formatRelativeTime(post.created_at)}
               </span>
             </div>
 
@@ -105,11 +143,12 @@ export default function MobileFishingPost({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 rounded-full"
+                  aria-label="Post options"
+                  className="h-10 w-10 rounded-full text-muted-foreground"
                 />
               }
             >
-              <MoreHorizontal size={16} />
+              <MoreHorizontal size={17} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem
@@ -119,30 +158,47 @@ export default function MobileFishingPost({
                 <Pencil size={15} />
                 <span>Edit post</span>
               </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteOpen(true);
+                }}
+                className="cursor-pointer gap-2"
+              >
+                <Trash2 size={15} />
+                <span>Delete post</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
-            <MoreHorizontal size={16} />
-          </Button>
+          <Link
+            href={`/users/${encodeURIComponent(post.author_username)}`}
+            aria-label={`View @${post.author_username}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground"
+          >
+            <MoreHorizontal size={17} />
+          </Link>
         )}
       </div>
 
       {/* CAPTION */}
-      <div className="px-3 pb-2">
-        <p className="text-xs text-slate-700">{post.content}</p>
+      <div className="px-3.5 pb-2.5">
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+          {post.content}
+        </p>
       </div>
 
-      {/* IMAGE — GET /api/v1/posts/{id} -> media[].thumbnail_url */}
+      {/* IMAGE */}
       {cover && (
-        <div className="px-1">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
+        <div className="px-2.5 pb-1">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted">
             <Image
               src={cover}
               alt={`Catch by ${post.author_display_name}`}
               fill
               sizes="(max-width: 768px) 100vw, 500px"
-              className="object-cover transition-transform duration-500 hover:scale-[1.02]"
+              className="object-cover"
               unoptimized
             />
           </div>
@@ -150,32 +206,69 @@ export default function MobileFishingPost({
       )}
 
       {/* ACTION */}
-      <div className="flex items-center justify-between px-2 py-2">
-          <PostActions
-            post={post}
-            currentUserId={currentUserId}
-            onPostUpdated={onPostUpdated}
-            openComments={focusComments}
-            requestedCommentId={requestedCommentId}
-            highlightRecentComment={highlightRecentComment}
-            allowAutoOpen={allowAutoOpen}
-            compact
-          />
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <PostActions
+          post={post}
+          currentUserId={currentUserId}
+          onPostUpdated={onPostUpdated}
+          openComments={focusComments}
+          requestedCommentId={requestedCommentId}
+          highlightRecentComment={highlightRecentComment}
+          allowAutoOpen={allowAutoOpen}
+          compact
+        />
 
         {locationLabel && (
-          <span className="truncate pl-2 text-[10px] text-slate-400">
-            📍 {locationLabel}
+          <span className="inline-flex max-w-[45%] items-center gap-1 truncate rounded-full bg-card-section px-2.5 py-1 text-[11px] font-medium text-link">
+            <MapPin size={11} className="shrink-0" />
+            <span className="truncate">{locationLabel}</span>
           </span>
         )}
       </div>
 
       {isOwner && (
-        <EditPostDialog
-          post={post}
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          onUpdated={onPostUpdated}
-        />
+        <>
+          <EditPostDialog
+            post={post}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            onUpdated={onPostUpdated}
+          />
+
+          <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <DialogContent className="sm:max-w-sm">
+              <DialogHeader>
+                <DialogTitle>Delete post?</DialogTitle>
+                <DialogDescription>
+                  This removes your post and cannot be undone.
+                </DialogDescription>
+              </DialogHeader>
+              {deleteError && (
+                <p className="text-xs font-medium text-destructive">
+                  {deleteError}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDeleteOpen(false)}
+                  disabled={deleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleConfirmDelete}
+                  disabled={deleting}
+                >
+                  {deleting ? "Deleting..." : "Delete"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </article>
   );

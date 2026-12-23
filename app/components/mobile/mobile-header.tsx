@@ -1,35 +1,50 @@
 "use client";
 
-import { Bell, CircleUserRound, Search } from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import { Bell, Settings } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import Logo from "@/assets/image/logo/logo_black_500px.png";
 
 export default function MobileHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[#f4f5f3]/90 px-4 py-3 backdrop-blur-xl">
-      <div className="flex items-center justify-start space-x-2">
-        {/* LOGO */}
-        <button className="flex items-center">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm text-white">
-            🎣
-          </div>
-        </button>
-        <h1 className="font-bold text-tactive">FishConnect</h1>
+    <header className="sticky top-0 z-40 border-b border-border bg-navigation/95 px-4 py-2.5 backdrop-blur-md">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/feed"
+          className="flex min-h-11 items-center gap-2.5 rounded-xl pr-2"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card-section">
+            <Image
+              src={Logo}
+              alt="Fishman logo"
+              width={20}
+              height={20}
+              className="object-contain dark:invert"
+            />
+          </span>
+          <span className="text-base font-bold tracking-tight text-foreground">
+            Fishman
+          </span>
+        </Link>
 
-        {/* ACTIONS */}
-        {/* <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-            <Search size={19} />
-          </Button>
+        <div className="flex items-center gap-1">
+          <Link
+            href="/notifications"
+            aria-label="Notifications"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-tinactive transition-colors hover:bg-text-hover hover:text-foreground"
+          >
+            <Bell size={19} />
+          </Link>
 
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-            <Bell size={18} />
-          </Button>
-
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-            <CircleUserRound size={19} />
-          </Button>
-        </div> */}
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-tinactive transition-colors hover:bg-text-hover hover:text-foreground"
+          >
+            <Settings size={19} />
+          </Link>
+        </div>
       </div>
     </header>
   );

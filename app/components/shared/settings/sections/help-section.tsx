@@ -1,201 +1,250 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  CircleHelp,
   AlertTriangle,
-  FileText,
-  ShieldCheck,
-  Search,
+  Check,
   ChevronDown,
   ChevronRight,
-  ExternalLink,
+  Loader2,
+  Search,
   Send,
-  X,
-  CheckCircle2,
+  ShieldCheck,
   Trash2,
-  Check,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+
+import {
+  extractReportErrorMessages,
+  submitReport,
+  type ReportReason,
+  type ReportTargetType,
+} from "@/lib/api/reports";
+import { invalidateSessionCache } from "@/lib/api/session";
+
+const TARGET_TYPES: ReportTargetType[] = [
+  "POST",
+  "COMMENT",
+  "USER",
+  "SPOT",
+  "PLACE",
+  "COMMUNITY",
+];
+
+const REASONS: { value: ReportReason; label: string }[] = [
+  { value: "SPAM", label: "Spam or unwanted links" },
+  { value: "HARASSMENT", label: "Harassment or abuse" },
+  { value: "INAPPROPRIATE", label: "Inappropriate content" },
+  { value: "MISINFORMATION", label: "Misleading spot or catch info" },
+  { value: "OTHER", label: "Other issue" },
+];
 
 export function HelpSection() {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
 
-  // Report Modal
+  // Report Modal wired to POST /api/v1/reports
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-  const [reportCategory, setReportCategory] = useState("bug");
-  const [reportText, setReportText] = useState("");
+  const [targetType, setTargetType] = useState<ReportTargetType>("POST");
+  const [targetId, setTargetId] = useState("");
+  const [reason, setReason] = useState<ReportReason>("SPAM");
+  const [reportDetails, setReportDetails] = useState("");
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
 
-  // Support Requests Modal
-  const [isRequestsModalOpen, setIsRequestsModalOpen] = useState(false);
-
-  // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
+      toastTimerRef.current = null;
     }, 2800);
-  };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const faqs = [
     {
-      q: "Bagaimana cara membuat spot pancing menjadi rahasia (privat)?",
-      a: "Saat membuat postingan tangkapan atau menandai spot di peta, aktifkan tombol 'Sembunyikan Koordinat Akurat' atau pilih visibilitas 'Hanya Pengikut yang Disetujui'.",
+      q: "How does location privacy work when posting a catch?",
+      a: "You can choose Exact GPS, Approximate (shifted to a 2 km grid), or Private when creating a post or fishing spot. You can also set your preferred default in Settings > Privacy.",
     },
     {
-      q: "Bagaimana cara mendapatkan lencana Nelayan/Angler Terverifikasi?",
-      a: "Lencana diberikan kepada anggota komunitas yang aktif membagikan laporan tangkapan asli, menjunjung tinggi etika Catch & Release, dan mematuhi aturan konservasi perairan.",
+      q: "How do I log catches, gear, and fishing trips?",
+      a: "Open your Profile and switch to the Catches, Gear, or Stats tabs to record catches, manage your tackle box, and review trip history.",
     },
     {
-      q: "Apa yang harus saya lakukan jika melihat postingan racun/setrum ikan?",
-      a: "Klik ikon titik tiga (...) di sudut postingan tersebut, lalu pilih 'Laporkan Kiriman' > 'Pelanggaran Penangkapan Ilegal'. Tim moderator kami akan menindaklanjutinya dalam 1x24 jam.",
+      q: "What should I do if I see spam or illegal fishing practices?",
+      a: "Use Submit a Report below with the target type, entity UUID, and reason. Reports are sent directly to moderation via POST /api/v1/reports.",
     },
     {
-      q: "Bagaimana cara mengganti nomor handphone atau email akun?",
-      a: "Buka Pengaturan Lainnya > Keamanan Akun atau edit informasi profil Anda melalui tab Edit Profil di halaman profil utama.",
+      q: "How do I switch between Light and Dark themes?",
+      a: "Go to Settings > More settings and choose Light, Dark, or System. Your choice is saved automatically across reloads.",
     },
   ];
 
   const filteredFaqs = faqs.filter(
     (f) =>
       f.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.a.toLowerCase().includes(searchQuery.toLowerCase())
+      f.a.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const handleSubmitReport = (e: React.FormEvent) => {
+  async function handleSubmitReport(e: React.FormEvent) {
     e.preventDefault();
-    if (!reportText.trim()) return;
-
-    setIsSubmittingReport(true);
-    setTimeout(() => {
-      setIsSubmittingReport(false);
+    if (isSubmittingReport) return;
+    if (!targetId.trim()) {
+      setReportError("Target ID (UUID) is required.");
+      return;
+    }
+    try {
+      setIsSubmittingReport(true);
+      setReportError(null);
+      await submitReport({
+        target_type: targetType,
+        target_id: targetId.trim(),
+        reason,
+        details: reportDetails.trim() || undefined,
+      });
       setIsReportModalOpen(false);
-      setReportText("");
-      showToast("Laporan berhasil dikirim! Tim kami akan meninjaunya.");
-    }, 1000);
-  };
+      setTargetId("");
+      setReportDetails("");
+      showToast("Report submitted to moderation");
+    } catch (err) {
+      setReportError(extractReportErrorMessages(err)[0]);
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  }
 
-  const handleClearCache = () => {
-    showToast("Cache aplikasi dan thumbnail berhasil dibersihkan.");
-  };
+  function handleClearCache() {
+    invalidateSessionCache();
+    showToast("Session cache cleared");
+  }
 
   return (
     <div className="space-y-6">
-      {/* Toast Feedback */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl animate-in fade-in slide-in-from-bottom-2">
-          <Check size={16} className="text-emerald-400" />
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl border border-border bg-primary px-4 py-3 text-sm text-primary-foreground shadow-lg"
+        >
+          <Check size={16} className="text-[#9EEAFF]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Search Help Center */}
+      {/* SEARCH HELP CENTER */}
       <div className="relative">
         <Search
-          size={18}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+          size={17}
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
-          placeholder="Cari topik bantuan, tutorial, atau panduan spot..."
+          placeholder="Search Fishman help topics..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="h-12 rounded-2xl border-slate-200/80 bg-white pl-11 pr-4 text-xs sm:text-sm shadow-sm placeholder:text-slate-400"
+          aria-label="Search help topics"
+          className="h-11 rounded-xl border-border bg-card pl-11 pr-4 text-sm text-foreground shadow-none"
         />
       </div>
 
-      {/* Main Help Options */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
-        {/* Report a Problem */}
+      {/* REPORT & SAFETY */}
+      <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
         <button
           type="button"
-          onClick={() => setIsReportModalOpen(true)}
-          className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80"
+          onClick={() => {
+            setReportError(null);
+            setIsReportModalOpen(true);
+          }}
+          className="flex min-h-14 w-full items-center justify-between p-5 text-left transition-colors hover:bg-text-hover"
         >
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <AlertTriangle size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <AlertTriangle size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">Laporkan Masalah</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Kirim masukan jika ada fitur aplikasi yang rusak atau error
+              <p className="text-sm font-semibold text-foreground">
+                Submit Moderation Report
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Report a post, comment, user, spot, place, or community
               </p>
             </div>
           </div>
-          <ChevronRight size={18} className="text-slate-400" />
+          <ChevronRight size={18} className="text-muted-foreground" />
         </button>
 
-        {/* Support Requests */}
-        <button
-          type="button"
-          onClick={() => setIsRequestsModalOpen(true)}
-          className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80"
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <CircleHelp size={20} strokeWidth={1.8} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Permintaan Dukungan</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Lihat riwayat tiket laporan dan status investigasi moderator
-              </p>
-            </div>
-          </div>
-          <ChevronRight size={18} className="text-slate-400" />
-        </button>
-
-        {/* Privacy & Safety Help */}
         <div className="flex w-full items-center justify-between p-5 text-left">
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <ShieldCheck size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <ShieldCheck size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">Pusat Keamanan Komunitas</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Panduan keamanan data lokasi memancing dan perlindungan privasi
+              <p className="text-sm font-semibold text-foreground">
+                Community Safety &amp; Location Privacy
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                EXIF/GPS metadata is stripped from uploaded media automatically
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold text-slate-400">Aktif</span>
+          <span className="text-xs font-semibold text-icon">Active</span>
         </div>
       </div>
 
-      {/* FAQ Accordion */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Pertanyaan Umum (FAQ)
+      {/* FAQ ACCORDION */}
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Frequently Asked Questions
       </h3>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
         {filteredFaqs.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400">
-            Tidak menemukan hasil untuk "{searchQuery}". Coba kata kunci lain.
+          <div className="p-6 text-center text-xs text-muted-foreground">
+            No matching help topics for &ldquo;{searchQuery}&rdquo;.
           </div>
         ) : (
           filteredFaqs.map((faq, idx) => (
-            <div key={idx} className="transition-colors hover:bg-slate-50/60">
+            <div key={idx}>
               <button
                 type="button"
-                onClick={() => setExpandedFaq(expandedFaq === idx ? null : idx)}
-                className="flex w-full items-center justify-between p-4 sm:p-5 text-left text-sm font-medium text-slate-800"
+                aria-expanded={expandedFaq === idx}
+                onClick={() =>
+                  setExpandedFaq(expandedFaq === idx ? null : idx)
+                }
+                className="flex min-h-12 w-full items-center justify-between gap-3 p-4 text-left text-sm font-medium text-foreground transition-colors hover:bg-text-hover sm:p-5"
               >
                 <span>{faq.q}</span>
                 <ChevronDown
-                  size={18}
-                  className={`text-slate-400 transition-transform duration-200 ${
-                    expandedFaq === idx ? "rotate-180 text-slate-700" : ""
+                  size={17}
+                  className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
+                    expandedFaq === idx ? "rotate-180 text-foreground" : ""
                   }`}
                 />
               </button>
               {expandedFaq === idx && (
-                <div className="px-5 pb-5 text-xs sm:text-sm text-slate-500 leading-relaxed bg-slate-50/40">
+                <div className="bg-background px-5 py-4 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                   {faq.a}
                 </div>
               )}
@@ -204,155 +253,132 @@ export function HelpSection() {
         )}
       </div>
 
-      {/* App Info & Cache */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* APP INFO & CACHE */}
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-semibold text-slate-900">Tentang Fishing Community</p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Versi 1.4.2-beta · Dibuat untuk para pecinta mancing 🎣
+            <p className="text-sm font-semibold text-foreground">
+              About Fishman
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Fishing social network, catch logbook, and spot directory
             </p>
           </div>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={handleClearCache}
-            className="rounded-full border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="min-h-10 rounded-full border-border text-xs font-semibold text-foreground hover:bg-text-hover"
           >
-            <Trash2 size={14} className="mr-1.5 text-slate-500" />
-            Bersihkan Cache
+            <Trash2 size={14} className="mr-1.5 text-muted-foreground" />
+            Clear session cache
           </Button>
         </div>
       </div>
 
-      {/* ================= MODAL: REPORT A PROBLEM ================= */}
-      {isReportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={20} className="text-amber-500" />
-                <h3 className="text-base font-bold text-slate-900">Laporkan Masalah</h3>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsReportModalOpen(false)}
-                className="rounded-full h-8 w-8 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </Button>
-            </div>
+      {/* REPORT DIALOG */}
+      <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle size={18} className="text-amber-500" />
+              Submit Report
+            </DialogTitle>
+            <DialogDescription>
+              Reports are sent to moderation via POST /api/v1/reports.
+            </DialogDescription>
+          </DialogHeader>
 
-            <form onSubmit={handleSubmitReport} className="mt-4 space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-700">Jenis Masalah</label>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {[
-                    { id: "bug", label: "Bug / Error Tampilan" },
-                    { id: "upload", label: "Gagal Unggah Media" },
-                    { id: "gps", label: "Masalah Peta & GPS" },
-                    { id: "account", label: "Akun & Keamanan" },
-                  ].map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setReportCategory(cat.id)}
-                      className={`rounded-xl border p-2.5 text-left text-xs font-medium transition-all ${
-                        reportCategory === cat.id
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
+          <form onSubmit={handleSubmitReport} className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="report-target-type">Target type</Label>
+                <select
+                  id="report-target-type"
+                  value={targetType}
+                  onChange={(e) =>
+                    setTargetType(e.target.value as ReportTargetType)
+                  }
+                  className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  {TARGET_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
                   ))}
-                </div>
+                </select>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-700">Rincian Masalah</label>
-                <Textarea
-                  rows={4}
-                  value={reportText}
-                  onChange={(e) => setReportText(e.target.value)}
-                  placeholder="Jelaskan secara singkat apa yang terjadi dan langkah-langkah untuk memperbaikinya..."
-                  className="mt-1 rounded-2xl border-slate-200 text-xs"
-                  required
-                />
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsReportModalOpen(false)}
-                  className="flex-1 rounded-full border-slate-200 text-xs"
+              <div className="space-y-1">
+                <Label htmlFor="report-reason">Reason</Label>
+                <select
+                  id="report-reason"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value as ReportReason)}
+                  className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground"
                 >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmittingReport}
-                  className="flex-1 rounded-full bg-slate-900 text-xs text-white hover:bg-slate-800"
-                >
-                  {isSubmittingReport ? (
-                    "Mengirim..."
-                  ) : (
-                    <>
-                      <Send size={14} className="mr-1.5" /> Kirim Laporan
-                    </>
-                  )}
-                </Button>
+                  {REASONS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================= MODAL: SUPPORT REQUESTS ================= */}
-      {isRequestsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <CircleHelp size={20} className="text-slate-700" />
-                <h3 className="text-base font-bold text-slate-900">Permintaan Dukungan</h3>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsRequestsModalOpen(false)}
-                className="rounded-full h-8 w-8 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </Button>
             </div>
 
-            <div className="mt-6 flex flex-col items-center justify-center py-6 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                <CheckCircle2 size={24} />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-slate-900">
-                Tidak Ada Laporan Aktif
+            <div className="space-y-1">
+              <Label htmlFor="report-target-id">Target UUID</Label>
+              <Input
+                id="report-target-id"
+                value={targetId}
+                onChange={(e) => setTargetId(e.target.value)}
+                placeholder="018d45f0-7b2a-..."
+                required
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="report-details">Details (optional)</Label>
+              <Textarea
+                id="report-details"
+                rows={3}
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                placeholder="Describe the issue..."
+              />
+            </div>
+
+            {reportError && (
+              <p className="text-xs font-medium text-destructive">
+                {reportError}
               </p>
-              <p className="mt-1 text-xs text-slate-500 max-w-xs leading-relaxed">
-                Anda tidak memiliki tiket dukungan atau laporan terbuka saat ini. Jika Anda menemukan bug,
-                silakan gunakan tombol Laporkan Masalah.
-              </p>
-            </div>
+            )}
 
-            <div className="mt-4 flex justify-end">
+            <DialogFooter>
               <Button
-                onClick={() => setIsRequestsModalOpen(false)}
-                className="w-full rounded-full bg-slate-900 text-white hover:bg-slate-800"
+                type="button"
+                variant="outline"
+                onClick={() => setIsReportModalOpen(false)}
               >
-                Tutup
+                Cancel
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+              <Button
+                type="submit"
+                disabled={isSubmittingReport}
+                className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+              >
+                {isSubmittingReport ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Send size={14} />
+                )}
+                Submit report
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

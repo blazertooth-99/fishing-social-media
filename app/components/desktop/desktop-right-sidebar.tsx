@@ -54,10 +54,10 @@ function ListSkeleton({ rows = 3 }: { rows?: number }) {
     <div className="space-y-3">
       {Array.from({ length: rows }).map((_, index) => (
         <div key={index} className="flex animate-pulse items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-slate-100" />
+          <div className="h-9 w-9 rounded-xl bg-muted" />
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-3/4 rounded bg-slate-100" />
-            <div className="h-2.5 w-1/2 rounded bg-slate-100" />
+            <div className="h-3 w-3/4 rounded bg-muted" />
+            <div className="h-2.5 w-1/2 rounded bg-muted" />
           </div>
         </div>
       ))}
@@ -100,11 +100,12 @@ export default function RightSidebar() {
   }
 
   return (
-    <div className="sticky top-0 h-screen overflow-y-auto px-5 py-7">
+    <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto px-4 py-5">
       <form onSubmit={handleSearch} role="search" className="relative">
         <Search
           size={17}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+          aria-hidden="true"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
 
         <Input
@@ -112,7 +113,7 @@ export default function RightSidebar() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search anglers, fish, spots..."
           aria-label="Search anglers, posts, and spots"
-          className="h-11 rounded-2xl border-none bg-slate-100 pl-11 pr-10 shadow-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="h-11 rounded-xl border border-border bg-background pl-10 pr-10 text-foreground shadow-none focus-visible:border-link focus-visible:ring-link/20"
         />
 
         {search.length > 0 && (
@@ -120,20 +121,22 @@ export default function RightSidebar() {
             type="button"
             onClick={() => setSearch("")}
             aria-label="Clear search"
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition-colors hover:bg-white hover:text-slate-600"
+            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-text-hover hover:text-foreground"
           >
             <X size={14} />
           </button>
         )}
       </form>
 
-      <section className="scroll-reveal mt-6 rounded-3xl bg-slate-50 p-5">
-        <div className="mb-4 flex items-center justify-between">
+      <section className="mt-5 rounded-2xl border border-border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <TrendingUp size={18} className="text-emerald-600" />
+            <TrendingUp size={17} className="text-icon" />
             <div>
-              <h2 className="font-bold text-slate-900">Trending this week</h2>
-              <p className="text-[11px] text-slate-400">
+              <h2 className="text-sm font-bold text-foreground">
+                Trending this week
+              </h2>
+              <p className="text-[11px] text-muted-foreground">
                 Hashtag posts anglers love
               </p>
             </div>
@@ -142,7 +145,7 @@ export default function RightSidebar() {
           <button
             type="button"
             onClick={() => router.push("/explore")}
-            className="text-xs font-semibold text-emerald-600"
+            className="text-xs font-semibold text-link hover:underline"
           >
             See all
           </button>
@@ -151,11 +154,11 @@ export default function RightSidebar() {
         {loading ? (
           <ListSkeleton rows={4} />
         ) : errors.trending ? (
-          <p className="rounded-2xl bg-white px-3 py-2 text-[11px] text-red-600">
+          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {errors.trending}
           </p>
         ) : trendingPosts.length === 0 ? (
-          <p className="rounded-2xl bg-white px-3 py-2 text-[11px] text-slate-400">
+          <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
             No hashtag posts this week yet.
           </p>
         ) : (
@@ -167,11 +170,11 @@ export default function RightSidebar() {
                     key={hashtag.tag}
                     type="button"
                     onClick={() => openHashtag(hashtag.tag)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                    className="inline-flex items-center gap-1 rounded-full bg-card-section px-2.5 py-1 text-[11px] font-semibold text-link transition-colors hover:bg-text-hover"
                   >
                     <Hash size={10} />
                     {hashtag.tag}
-                    <span className="text-slate-400">{hashtag.count}</span>
+                    <span className="text-muted-foreground">{hashtag.count}</span>
                   </button>
                 ))}
               </div>
@@ -186,26 +189,26 @@ export default function RightSidebar() {
                     key={post.id}
                     type="button"
                     onClick={() => openTrendingPost(post)}
-                    className="group flex w-full items-start gap-2.5 rounded-2xl p-2 text-left transition hover:bg-white"
+                    className="group flex w-full items-start gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-text-hover"
                   >
-                    <span className="w-4 shrink-0 pt-0.5 text-center text-xs font-bold text-slate-300">
+                    <span className="w-4 shrink-0 pt-0.5 text-center text-xs font-bold text-muted-foreground">
                       {String(index + 1).padStart(2, "0")}
                     </span>
 
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-xs font-semibold leading-4 text-slate-700">
+                      <span className="line-clamp-2 text-xs font-semibold leading-4 text-foreground">
                         {snippet(post.content)}
                       </span>
 
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                         <span className="truncate">@{post.author_username}</span>
                         {tags.map((tag) => (
-                          <span key={tag} className="text-emerald-600">
+                          <span key={tag} className="text-link">
                             #{tag}
                           </span>
                         ))}
                         <span className="inline-flex shrink-0 items-center gap-0.5">
-                          <Heart size={9} />
+                          <Heart size={10} />
                           {post.like_count ?? 0}
                         </span>
                       </span>
@@ -213,7 +216,7 @@ export default function RightSidebar() {
 
                     <ArrowUpRight
                       size={13}
-                      className="mt-0.5 shrink-0 text-slate-300 transition group-hover:text-emerald-500"
+                      className="mt-0.5 shrink-0 text-muted-foreground transition-colors group-hover:text-link"
                     />
                   </button>
                 );
@@ -223,17 +226,19 @@ export default function RightSidebar() {
         )}
       </section>
 
-      <section className="scroll-reveal mt-5 rounded-3xl border border-slate-200 bg-white p-5">
-        <div className="mb-4 flex items-center justify-between">
+      <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <MapPin size={17} className="text-cyan-600" />
-            <h2 className="font-bold text-slate-900">Recommended spots</h2>
+            <MapPin size={17} className="text-icon" />
+            <h2 className="text-sm font-bold text-foreground">
+              Recommended spots
+            </h2>
           </div>
 
           <button
             type="button"
             onClick={() => router.push("/fishing-spots")}
-            className="text-xs font-semibold text-cyan-600"
+            className="text-xs font-semibold text-link hover:underline"
           >
             See all
           </button>
@@ -242,11 +247,11 @@ export default function RightSidebar() {
         {loading ? (
           <ListSkeleton rows={3} />
         ) : errors.spots ? (
-          <p className="rounded-2xl bg-red-50 px-3 py-2 text-[11px] text-red-600">
+          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {errors.spots}
           </p>
         ) : recommendedSpots.length === 0 ? (
-          <p className="rounded-2xl bg-slate-50 px-3 py-2 text-[11px] text-slate-400">
+          <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
             No fishing spots to recommend yet.
           </p>
         ) : (
@@ -256,17 +261,17 @@ export default function RightSidebar() {
                 key={spot.id}
                 type="button"
                 onClick={() => router.push("/fishing-spots")}
-                className="group flex w-full items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-slate-50"
+                className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-text-hover"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
                   <MapPin size={15} />
                 </span>
 
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-800">
+                  <span className="block truncate text-sm font-semibold text-foreground">
                     {spot.name}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                  <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
                     <span className="truncate">
                       {waterTypeLabel(String(spot.water_type))}
                     </span>
@@ -281,8 +286,8 @@ export default function RightSidebar() {
                   </span>
                 </span>
 
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
-                  <Star size={10} fill="currentColor" />
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-card-section px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                  <Star size={10} className="fill-amber-400 text-amber-400" />
                   {formatSpotRating(spot.average_rating, spot.review_count)}
                 </span>
               </button>
@@ -291,12 +296,14 @@ export default function RightSidebar() {
         )}
       </section>
 
-      <section className="scroll-reveal mt-5 rounded-3xl border border-slate-200 bg-white p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <UserPlus size={17} className="text-emerald-600" />
+      <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <UserPlus size={17} className="text-icon" />
           <div>
-            <h2 className="font-bold text-slate-900">Follow suggestions</h2>
-            <p className="text-[11px] text-slate-400">
+            <h2 className="text-sm font-bold text-foreground">
+              Follow suggestions
+            </h2>
+            <p className="text-[11px] text-muted-foreground">
               Anglers you might want to follow
             </p>
           </div>
@@ -305,7 +312,7 @@ export default function RightSidebar() {
         {loading ? (
           <ListSkeleton rows={4} />
         ) : suggestions.length === 0 ? (
-          <p className="rounded-2xl bg-slate-50 px-3 py-2 text-[11px] text-slate-400">
+          <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
             No follow suggestions right now.
           </p>
         ) : (
@@ -328,7 +335,7 @@ export default function RightSidebar() {
                       {avatarUrl && (
                         <AvatarImage src={avatarUrl} alt={angler.displayName} />
                       )}
-                      <AvatarFallback className="bg-emerald-100 text-[10px] font-bold text-emerald-700">
+                      <AvatarFallback className="bg-card-section text-[10px] font-bold text-primary">
                         {initials(angler.displayName)}
                       </AvatarFallback>
                     </Avatar>
@@ -343,10 +350,10 @@ export default function RightSidebar() {
                     }
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate text-sm font-semibold text-slate-800">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       {angler.displayName}
                     </p>
-                    <p className="truncate text-[11px] text-slate-400">
+                    <p className="truncate text-[11px] text-muted-foreground">
                       @{angler.username}
                       {angler.postCount > 0
                         ? ` · ${angler.postCount} post${
@@ -362,7 +369,7 @@ export default function RightSidebar() {
                     size="sm"
                     onClick={() => void follow(angler)}
                     disabled={followPending === angler.username}
-                    className="shrink-0 rounded-full border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-600"
+                    className="min-h-9 shrink-0 rounded-full border-border px-3 text-xs font-semibold text-foreground hover:bg-text-hover hover:text-link"
                   >
                     {followPending === angler.username ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -377,18 +384,18 @@ export default function RightSidebar() {
         )}
 
         {followError && (
-          <p role="alert" className="mt-3 text-[11px] font-medium text-red-600">
+          <p role="alert" className="mt-3 text-xs font-medium text-destructive">
             {followError}
           </p>
         )}
       </section>
 
-      <div className="px-2 py-8 text-center">
-        <p className="flex items-center justify-center gap-1 text-xs text-slate-400">
-          <Flame size={12} className="text-emerald-500" />
-          2026 AnglerHub
+      <div className="px-2 py-6 text-center">
+        <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+          <Flame size={12} className="text-icon" />
+          2026 Fishman
         </p>
-        <p className="mt-1 text-xs leading-5 text-slate-400">
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
           Fish · Explore · Connect
         </p>
       </div>

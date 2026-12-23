@@ -205,14 +205,14 @@ export default function GoogleLoginButtonN() {
 
       {/* Authentication status */}
       {loading && (
-        <p className="mt-3 text-center text-sm text-slate-500">
+        <p className="mt-3 text-center text-sm text-muted-foreground">
           Authenticating...
         </p>
       )}
 
       {/* Error message */}
       {error && (
-        <p className="mt-3 text-center text-sm text-red-500">{error}</p>
+        <p className="mt-3 text-center text-sm text-destructive">{error}</p>
       )}
     </div>
   );

@@ -12,6 +12,7 @@ import {
   getCachedSession,
   invalidateSessionCache,
 } from "@/lib/api/session";
+import { SESSION_CLEARED_EVENT } from "@/lib/api";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3067/api/v1";
@@ -141,20 +142,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const error = params.get("auth_error");
 
     if (error) {
-      setAuthError(AUTH_ERROR_MESSAGES[error] || `Otentikasi gagal: ${error}`);
+      queueMicrotask(() => {
+        setAuthError(
+          AUTH_ERROR_MESSAGES[error] || `Otentikasi gagal: ${error}`,
+        );
+      });
 
-      /**
-       * Bersihkan query parameter.
-       */
       window.history.replaceState({}, document.title, window.location.pathname);
     }
 
-    /**
-     * Setelah page load,
-     * cek apakah backend sudah memberikan session cookie.
-     */
-    checkSession();
+    queueMicrotask(() => {
+      void checkSession();
+    });
   }, [checkSession]);
+
+  useEffect(() => {
+    function onSessionCleared() {
+      setSession(null);
+      setUser(null);
+    }
+    window.addEventListener(SESSION_CLEARED_EVENT, onSessionCleared);
+    return () =>
+      window.removeEventListener(SESSION_CLEARED_EVENT, onSessionCleared);
+  }, []);
 
   /**
    * Google OAuth Login

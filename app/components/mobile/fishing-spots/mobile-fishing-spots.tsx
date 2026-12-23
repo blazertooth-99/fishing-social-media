@@ -3,28 +3,28 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import {
-  Bell,
   ChevronRight,
   Fish,
   MapPin,
   Search,
-  SlidersHorizontal,
   Star,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
+import MobileHeader from "@/app/components/mobile/mobile-header";
+import MobileBottomNav from "@/app/components/mobile/mobile-bottom-nav";
 import {
   ApiFishingSpot,
   formatSpotDistance,
   formatSpotRating,
 } from "@/lib/api/fishing-spots";
 import { useFishingSpots } from "@/app/components/shared/use-fishing-spots";
-import { useViewerProfile } from "@/app/components/shared/profile/use-viewer-profile";
 import CreateFishingSpotDialog from "@/app/components/shared/create-fishing-spot-dialog";
+import { FishingPlacesPanel } from "@/app/components/shared/fishing-places-panel";
+import { prefersReducedMotion } from "@/lib/gsap";
 
 const filters = [
   "Nearby",
@@ -38,43 +38,37 @@ type Filter = (typeof filters)[number];
 
 export default function MobileFishingSpot() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { displayName, avatarUrl } = useViewerProfile();
 
+  const [viewMode, setViewMode] = useState<"spots" | "places">("spots");
   const [activeFilter, setActiveFilter] = useState<Filter>("Nearby");
   const { spots, query, setQuery, isLoading, error, reload, prependSpot } =
     useFishingSpots({ limit: 20 });
 
   useLayoutEffect(() => {
+    if (prefersReducedMotion()) return;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: {
-          ease: "power3.out",
+          ease: "power2.out",
+          force3D: true,
         },
       });
 
       tl.from(".spot-header", {
-        y: -20,
+        y: -8,
         opacity: 0,
-        duration: 0.4,
-      })
-        .from(
-          ".spot-search",
-          {
-            y: 15,
-            opacity: 0,
-            duration: 0.35,
-          },
-          "-=0.2",
-        )
-        .from(
-          ".spot-filter",
-          {
-            x: 20,
-            opacity: 0,
-            duration: 0.35,
-          },
-          "-=0.2",
-        );
+        duration: 0.3,
+        clearProps: "transform,opacity",
+      }).from(
+        ".spot-search",
+        {
+          y: 8,
+          opacity: 0,
+          duration: 0.3,
+          clearProps: "transform,opacity",
+        },
+        "-=0.15",
+      );
     }, containerRef);
 
     return () => ctx.revert();
@@ -104,137 +98,115 @@ export default function MobileFishingSpot() {
   }, [spots, activeFilter]);
 
   return (
-    <main ref={containerRef} className="min-h-screen bg-slate-50 pb-24">
-      {/* =====================================================
-          HEADER
-      ====================================================== */}
+    <main
+      ref={containerRef}
+      className="min-h-dvh overflow-x-hidden bg-background pb-24 text-foreground"
+    >
+      <MobileHeader />
 
-      <header className="spot-header flex items-center justify-between bg-white px-4 pb-4 pt-5">
-        <div>
-          <p className="text-xs font-medium text-emerald-600">Explore</p>
-
-          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950">
-            Fishing Spot
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-10 w-10 rounded-full"
-          >
-            <Bell size={20} />
-          </Button>
-
-          <Avatar className="h-9 w-9">
-            {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
-            <AvatarFallback className="bg-emerald-600 text-xs font-semibold text-white">
-              {displayName.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-        </div>
-      </header>
-
-      {/* =====================================================
-          SEARCH — GET /discovery/spots?q=
-      ====================================================== */}
-
-      <section className="spot-search bg-white px-4 pb-4">
-        <div className="relative">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search fishing spot..."
-            className="h-11 rounded-xl border-slate-200 bg-slate-50 pl-10 pr-11 text-sm shadow-none focus-visible:ring-emerald-500"
-          />
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 rounded-lg text-slate-500"
-          >
-            <SlidersHorizontal size={18} />
-          </Button>
-        </div>
-      </section>
-
-      {/* =====================================================
-          LOCATION
-      ====================================================== */}
-
-      <section className="flex items-center gap-2 bg-white px-4 pb-4">
-        <MapPin size={15} className="text-emerald-600" />
-
-        <span className="text-xs text-slate-500">Live from API</span>
-
-        <span className="text-xs font-semibold text-slate-900">
-          {isLoading ? "Loading..." : `${visibleSpots.length} spots`}
-        </span>
-
-        <div className="ml-auto">
-          <CreateFishingSpotDialog
-            onCreated={prependSpot}
-            triggerClassName="h-8 rounded-full bg-emerald-600 px-3 text-xs hover:bg-emerald-700"
-          />
-        </div>
-      </section>
-
-      {/* =====================================================
-          FILTERS (client-side over API water_type / rating)
-      ====================================================== */}
-
-      <section className="spot-filter overflow-x-auto border-b border-slate-100 bg-white px-4 pb-4 scrollbar-none">
-        <div className="flex w-max gap-2">
-          {filters.map((filter) => {
-            const active = activeFilter === filter;
-
-            return (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-                className={`rounded-full px-4 py-2 text-xs font-medium transition-all ${
-                  active
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {filter}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* =====================================================
-          CONTENT
-      ====================================================== */}
-
-      <section className="px-4 pt-5">
-        <div className="mb-4 flex items-end justify-between">
+      {/* HEADER */}
+      <header className="spot-header border-b border-border bg-card px-4 py-4">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-950">
-              Recommended for you
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Natural spots from GET /locations/spots
-            </p>
+            <p className="text-xs font-semibold text-link">Explore</p>
+            <h1 className="mt-0.5 text-xl font-bold tracking-tight text-foreground">
+              Fishing Spots
+            </h1>
           </div>
 
-          <button className="text-xs font-semibold text-emerald-600">
-            See map
+          <CreateFishingSpotDialog
+            onCreated={prependSpot}
+            triggerClassName="min-h-10 rounded-full bg-primary px-4 text-xs text-primary-foreground hover:bg-primary-hover"
+          />
+        </div>
+
+        {/* VIEW MODE SWITCH */}
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode("spots")}
+            className={`min-h-9 rounded-lg text-xs font-semibold transition-colors ${
+              viewMode === "spots"
+                ? "bg-card text-foreground shadow-xs"
+                : "text-muted-foreground"
+            }`}
+          >
+            Natural Spots
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("places")}
+            className={`min-h-9 rounded-lg text-xs font-semibold transition-colors ${
+              viewMode === "places"
+                ? "bg-card text-foreground shadow-xs"
+                : "text-muted-foreground"
+            }`}
+          >
+            Commercial Venues
           </button>
         </div>
 
+        {/* SEARCH */}
+        {viewMode === "spots" && (
+          <>
+            <div className="spot-search relative mt-3">
+              <Search
+                size={17}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search fishing spot..."
+                className="h-11 rounded-xl border-border bg-background pl-10 text-sm text-foreground shadow-none focus-visible:border-link"
+              />
+            </div>
+
+            {/* FILTERS */}
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {filters.map((filter) => {
+                const active = activeFilter === filter;
+
+                return (
+                  <button
+                    key={filter}
+                    type="button"
+                    onClick={() => setActiveFilter(filter)}
+                    className={`min-h-9 shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "border border-border bg-background text-muted-foreground hover:bg-text-hover hover:text-foreground"
+                    }`}
+                  >
+                    {filter}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </header>
+
+      {/* CONTENT */}
+      <section className="mx-auto max-w-xl px-4 pt-4">
+        {viewMode === "places" ? (
+          <FishingPlacesPanel />
+        ) : (
+        <>
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-foreground">
+              Recommended for you
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {isLoading ? "Loading..." : `${visibleSpots.length} spots`}
+            </p>
+          </div>
+        </div>
+
         {error && (
-          <div className="mb-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-xs text-red-600">
+          <div className="mb-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive">
             <p className="font-semibold">Failed to load spots</p>
             <p className="mt-1">{error}</p>
             <Button
@@ -249,136 +221,119 @@ export default function MobileFishingSpot() {
         )}
 
         {isLoading ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, index) => (
               <div
                 key={index}
-                className="animate-pulse overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                className="animate-pulse overflow-hidden rounded-2xl border border-border bg-card"
               >
-                <div className="aspect-[16/9] bg-slate-100" />
+                <div className="aspect-[16/9] bg-muted" />
                 <div className="space-y-2 p-4">
-                  <div className="h-4 w-2/3 rounded bg-slate-100" />
-                  <div className="h-3 w-1/2 rounded bg-slate-100" />
+                  <div className="h-4 w-2/3 rounded bg-muted" />
+                  <div className="h-3 w-1/2 rounded bg-muted" />
                 </div>
               </div>
             ))}
           </div>
         ) : (
           <>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {visibleSpots.map((spot) => (
                 <FishingSpotCard key={spot.id} spot={spot} />
               ))}
             </div>
 
             {visibleSpots.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
-                  <Fish size={24} className="text-slate-400" />
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card py-12 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-card-section text-icon">
+                  <Fish size={22} />
                 </div>
 
-                <h3 className="mt-4 text-sm font-semibold text-slate-800">
+                <h3 className="mt-3 text-sm font-semibold text-foreground">
                   No fishing spot found
                 </h3>
 
-                <p className="mt-1 max-w-[250px] text-xs leading-5 text-slate-400">
-                  Try another search keyword, water-type filter, or add a new spot.
+                <p className="mt-1 max-w-[250px] text-xs leading-5 text-muted-foreground">
+                  Try another search keyword, water-type filter, or add a new
+                  spot.
                 </p>
               </div>
             )}
           </>
         )}
+        </>
+        )}
       </section>
+
+      <MobileBottomNav />
     </main>
   );
 }
 
-/* =============================================================
-   FISHING SPOT CARD — API fields only (no dummy image/fish/anglers)
-============================================================= */
-
 function FishingSpotCard({ spot }: { spot: ApiFishingSpot }) {
   return (
-    <article className="spot-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      {/* MAP PLACEHOLDER — API returns no photos */}
-
-      <div className="relative flex aspect-[16/9] flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 p-4 text-white">
+    <article className="spot-card overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="relative flex aspect-[16/9] flex-col justify-between overflow-hidden bg-primary p-4 text-primary-foreground">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-sm">
+          <div className="flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-semibold text-foreground">
             <Star size={12} className="fill-amber-400 text-amber-400" />
             {formatSpotRating(spot.average_rating, spot.review_count)}
           </div>
-          <Badge className="rounded-full border-0 bg-black/30 text-white backdrop-blur-sm">
+          <Badge className="rounded-full border-0 bg-black/30 text-white">
             {spot.privacy}
           </Badge>
         </div>
 
         <div className="flex items-center gap-1.5 text-sm font-semibold">
           <MapPin size={15} />
-          {spot.lat.toFixed(4)}, {spot.lng.toFixed(4)}
+          {spot.privacy === "PRIVATE" ||
+          typeof spot.lat !== "number" ||
+          typeof spot.lng !== "number"
+            ? "Private location"
+            : `${spot.lat.toFixed(4)}, ${spot.lng.toFixed(4)}`}
         </div>
 
-        <div className="absolute bottom-3 right-3 rounded-full bg-black/30 px-2.5 py-1 text-xs font-medium backdrop-blur-sm">
+        <div className="absolute bottom-3 right-3 rounded-full bg-black/30 px-2.5 py-1 text-xs font-medium">
           {formatSpotDistance(spot.distance_meters)}
         </div>
       </div>
 
-      {/* CONTENT */}
-
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-slate-950">
+            <h3 className="truncate text-base font-bold text-foreground">
               {spot.name}
             </h3>
 
-            <div className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+            <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin size={12} />
-
               <span>
-                {spot.lat.toFixed(4)}, {spot.lng.toFixed(4)}
+                {spot.privacy === "PRIVATE" ||
+                typeof spot.lat !== "number" ||
+                typeof spot.lng !== "number"
+                  ? "Private location"
+                  : `${spot.lat.toFixed(4)}, ${spot.lng.toFixed(4)}`}
               </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-500 hover:bg-emerald-50 hover:text-emerald-600"
-          >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-section text-link">
             <ChevronRight size={17} />
-          </button>
+          </span>
         </div>
 
-        {/* API META */}
-
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-medium text-emerald-700">
+          <span className="shrink-0 rounded-full bg-card-section px-2.5 py-1 text-[11px] font-medium text-primary">
             {spot.water_type}
           </span>
-          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1.5 text-[10px] font-medium text-slate-600">
+          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
             {typeof spot.review_count === "number"
               ? `${spot.review_count} review${spot.review_count === 1 ? "" : "s"}`
               : "No reviews yet"}
           </span>
-          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1.5 text-[10px] font-medium text-slate-600">
+          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
             {formatSpotDistance(spot.distance_meters)} away
           </span>
-        </div>
-
-        {/* Footer */}
-
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <MapPin size={14} />
-            <span>{spot.privacy} location</span>
-          </div>
-
-          <button
-            type="button"
-            className="text-xs font-semibold text-emerald-600"
-          >
-            View spot
-          </button>
         </div>
       </div>
     </article>

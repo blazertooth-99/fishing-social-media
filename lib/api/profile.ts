@@ -1,6 +1,6 @@
 // lib/api/profile.ts
 
-import { getAuthHeaders, API_BASE_URL } from "./client";
+import { getAuthHeaders, API_BASE_URL, apiFetch } from "./client";
 
 if (!API_BASE_URL) {
   throw new Error("NEXT_PUBLIC_API_BASE_URL is not defined");
@@ -29,50 +29,56 @@ export interface UpdateProfilePayload {
   avatar_media_id?: string | null;
 }
 
+export interface UsernameAvailability {
+  username: string;
+  available: boolean;
+}
+
 // ======================================================
 // ERROR HELPER
 // ======================================================
 
 function getApiErrorMessage(result: unknown, status: number): string {
-  // String langsung
   if (typeof result === "string") {
     return result;
   }
 
-  // Bukan object
   if (typeof result !== "object" || result === null) {
     return `Request failed with status ${status}`;
   }
 
   const data = result as Record<string, unknown>;
 
-  // message
-  if (typeof data.message === "string") {
-    return data.message;
+  if (typeof data.error === "object" && data.error !== null) {
+    const nested = data.error as Record<string, unknown>;
+    if (typeof nested.message === "string") return nested.message;
   }
+  if (typeof data.message === "string") return data.message;
+  if (typeof data.error === "string") return data.error;
+  if (typeof data.detail === "string") return data.detail;
+  if (typeof data.errors === "string") return data.errors;
 
-  // error
-  if (typeof data.error === "string") {
-    return data.error;
-  }
-
-  // detail
-  if (typeof data.detail === "string") {
-    return data.detail;
-  }
-
-  // errors
-  if (typeof data.errors === "string") {
-    return data.errors;
-  }
-
-  // Jika backend mengembalikan object,
-  // tampilkan JSON-nya agar mudah debugging.
   if (data.errors && typeof data.errors === "object") {
     return JSON.stringify(data.errors);
   }
 
-  return JSON.stringify(result);
+  return `Request failed with status ${status}`;
+}
+
+// ======================================================
+// CHECK USERNAME AVAILABILITY
+// GET /api/v1/users/check-username?username=...
+// ======================================================
+
+export async function checkUsernameAvailability(
+  username: string,
+): Promise<UsernameAvailability> {
+  const clean = username.trim();
+  const res = await apiFetch<{ data: UsernameAvailability }>(
+    `/users/check-username?username=${encodeURIComponent(clean)}`,
+    { method: "GET" },
+  );
+  return res.data;
 }
 
 // ======================================================
@@ -81,11 +87,6 @@ function getApiErrorMessage(result: unknown, status: number): string {
 
 export async function getMyProfile(): Promise<UserProfile> {
   const url = `${API_BASE_URL}/users/me`;
-
-  console.log("=================================");
-  console.log("GET MY PROFILE");
-  console.log("URL:", url);
-  console.log("=================================");
 
   const response = await fetch(url, {
     method: "GET",
@@ -96,15 +97,8 @@ export async function getMyProfile(): Promise<UserProfile> {
 
   const result: unknown = await response.json().catch(() => null);
 
-  console.log("PROFILE STATUS:", response.status);
-  console.log("PROFILE RESPONSE:", result);
-
   if (!response.ok) {
-    const message = getApiErrorMessage(result, response.status);
-
-    console.error("PROFILE API ERROR:", message);
-
-    throw new Error(message);
+    throw new Error(getApiErrorMessage(result, response.status));
   }
 
   if (typeof result !== "object" || result === null) {
@@ -118,8 +112,6 @@ export async function getMyProfile(): Promise<UserProfile> {
   ).data;
 
   if (!data) {
-    console.error("PROFILE RESPONSE DOES NOT CONTAIN DATA:", result);
-
     throw new Error("Profile data is missing from API response.");
   }
 
@@ -128,9 +120,7 @@ export async function getMyProfile(): Promise<UserProfile> {
 
 // ======================================================
 // GET PUBLIC PROFILE BY USERNAME
-// GET /api/v1/users/{username} — Auth optional (enriches relationship).
-// Response shape sama dengan /users/me, relationship =
-// SELF | FOLLOWING | NOT_FOLLOWING.
+// GET /api/v1/users/{username}
 // ======================================================
 
 export async function getPublicProfile(username: string): Promise<UserProfile> {
@@ -175,36 +165,19 @@ export async function updateMyProfile(
 ): Promise<UserProfile> {
   const url = `${API_BASE_URL}/users/me`;
 
-  console.log("=================================");
-  console.log("UPDATE MY PROFILE");
-  console.log("URL:", url);
-  console.log("PAYLOAD:", payload);
-  console.log("=================================");
-
   const response = await fetch(url, {
     method: "PATCH",
-
     credentials: "include",
-
     headers: getAuthHeaders({
       "Content-Type": "application/json",
     }),
-
     body: JSON.stringify(payload),
   });
 
   const result: unknown = await response.json().catch(() => null);
 
-  console.log("UPDATE PROFILE STATUS:", response.status);
-
-  console.log("UPDATE PROFILE RESPONSE:", result);
-
   if (!response.ok) {
-    const message = getApiErrorMessage(result, response.status);
-
-    console.error("UPDATE PROFILE API ERROR:", message);
-
-    throw new Error(message);
+    throw new Error(getApiErrorMessage(result, response.status));
   }
 
   if (typeof result !== "object" || result === null) {
@@ -222,4 +195,16 @@ export async function updateMyProfile(
   }
 
   return data;
+}
+
+// ======================================================
+// DELETE ACCOUNT
+// DELETE /api/v1/users/me — Auth required.
+// ======================================================
+
+export async function deleteMyAccount(): Promise<string> {
+  const res = await apiFetch<{ data?: { message?: string } }>("/users/me", {
+    method: "DELETE",
+  });
+  return res.data?.message ?? "User account successfully deleted";
 }

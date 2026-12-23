@@ -3,15 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  Compass,
-  Flame,
-  RefreshCw,
-  Search,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Compass, Flame, RefreshCw, Search, Sparkles, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,8 +17,7 @@ import TrendingSearches from "@/app/components/shared/explore/trending-searches"
 import type { ExploreFeedState } from "@/app/components/shared/explore/use-explore-feed";
 import type { ExploreSearchState } from "@/app/components/shared/explore/use-explore-search";
 import type { ApiPost } from "@/lib/api/posts";
-
-gsap.registerPlugin(ScrollTrigger);
+import { prefersReducedMotion } from "@/lib/gsap";
 
 interface DesktopExploreProps {
   feed: ExploreFeedState;
@@ -38,12 +29,15 @@ export default function DesktopExplore({ feed, search }: DesktopExploreProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (prefersReducedMotion()) return;
     const ctx = gsap.context(() => {
       gsap.from(".explore-header", {
-        y: 25,
+        y: 12,
         opacity: 0,
-        duration: 0.7,
-        ease: "power3.out",
+        duration: 0.35,
+        ease: "power2.out",
+        force3D: true,
+        clearProps: "transform,opacity",
       });
     }, containerRef);
 
@@ -58,154 +52,155 @@ export default function DesktopExplore({ feed, search }: DesktopExploreProps) {
     router.push("/feed");
   }
 
-  const showTypingHint =
-    search.query.trim().length > 0 && !search.isActive;
+  const showTypingHint = search.query.trim().length > 0 && !search.isActive;
 
   return (
-    <main ref={containerRef} className="min-h-screen bg-slate-50">
-      <div className="mx-auto grid max-w-[1400px] grid-cols-[240px_minmax(0,680px)_300px] gap-8 px-8 py-8">
-        <aside className="border-r border-slate-200 bg-white">
+    <main ref={containerRef} className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto grid max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,660px)_310px] xl:gap-8">
+        <aside className="rounded-2xl border border-border bg-navigation">
           <DesktopSidebar />
         </aside>
 
-        <section className="col-start-2 min-w-0">
-          <header className="explore-header mb-7">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-cyan-600">
-                  Discover the fishing world
-                </p>
-
-                <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                  Explore
-                </h1>
-              </div>
-
-              <Compass size={26} className="text-cyan-500" />
-            </div>
-
-            <div className="relative mt-5">
-              <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={18}
-              />
-
-              <Input
-                value={search.query}
-                onChange={(event) => search.setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    search.runSearch(search.query);
-                    event.currentTarget.blur();
-                  }
-                }}
-                placeholder="Search anglers, posts, communities, spots..."
-                className="h-11 rounded-xl border-0 bg-white pl-10 pr-10 shadow-sm"
-                aria-label="Search Explore"
-              />
-
-              {search.query.length > 0 && (
-                <button
-                  type="button"
-                  onClick={search.clear}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-
-            <p className="mt-2 text-xs text-slate-400">
-              Search posts, anglers, communities, spots, places, species, gear,
-              events, and hashtags.
-            </p>
-          </header>
-
-          {search.isActive ? (
-            <ExploreSearchResults
-              query={search.query.trim()}
-              results={search.results}
-              isSearching={search.isSearching}
-              error={search.error}
-              onRetry={search.retry}
-              onSelectHashtag={search.runSearch}
-            />
-          ) : showTypingHint ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-400">
-              Keep typing — search starts at two characters.
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex items-end justify-between gap-3">
+        <section className="min-w-0">
+          <div className="mx-auto max-w-[640px]">
+            <header className="explore-header mb-6">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-cyan-600">
-                    <Sparkles size={15} />
-                    Recommended for you
+                  <p className="text-xs font-semibold uppercase tracking-wider text-link">
+                    Discover the fishing world
                   </p>
-                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                    Fresh catches worth a look
-                  </h2>
+
+                  <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+                    Explore
+                  </h1>
                 </div>
 
-                {!feed.loading && feed.recommendedPosts.length > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="rounded-full bg-white text-slate-500 shadow-sm"
+                <Compass size={24} className="text-icon" />
+              </div>
+
+              <div className="relative mt-4">
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  size={17}
+                />
+
+                <Input
+                  value={search.query}
+                  onChange={(event) => search.setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      search.runSearch(search.query);
+                      event.currentTarget.blur();
+                    }
+                  }}
+                  placeholder="Search anglers, posts, communities, spots..."
+                  className="h-11 rounded-xl border border-border bg-card pl-10 pr-10 text-foreground shadow-none focus-visible:border-link focus-visible:ring-link/20"
+                  aria-label="Search Explore"
+                />
+
+                {search.query.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={search.clear}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-text-hover hover:text-foreground"
                   >
-                    {feed.recommendedPosts.length} picks
-                  </Badge>
+                    <X size={15} />
+                  </button>
                 )}
               </div>
 
-              {feed.loading && feed.recommendedPosts.length === 0 ? (
-                <div className="space-y-5">
-                  {Array.from({ length: 3 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className="animate-pulse rounded-3xl border border-slate-200 bg-white p-5"
-                    >
-                      <div className="h-4 w-1/3 rounded bg-slate-200" />
-                      <div className="mt-3 h-3 w-full rounded bg-slate-100" />
-                      <div className="mt-2 aspect-[4/3] rounded-2xl bg-slate-100" />
-                    </div>
-                  ))}
-                </div>
-              ) : feed.error && feed.recommendedPosts.length === 0 ? (
-                <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-sm text-red-600">
-                  {feed.error}
-                  <div className="mt-3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void feed.reload()}
-                    >
-                      <RefreshCw size={14} />
-                      Try again
-                    </Button>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Search posts, anglers, communities, spots, places, species,
+                gear, events, and hashtags.
+              </p>
+            </header>
+
+            {search.isActive ? (
+              <ExploreSearchResults
+                query={search.query.trim()}
+                results={search.results}
+                isSearching={search.isSearching}
+                error={search.error}
+                onRetry={search.retry}
+                onSelectHashtag={search.runSearch}
+              />
+            ) : showTypingHint ? (
+              <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+                Keep typing. Search starts at two characters.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-link">
+                      <Sparkles size={14} />
+                      Recommended for you
+                    </p>
+                    <h2 className="mt-0.5 text-xl font-bold tracking-tight text-foreground">
+                      Fresh catches worth a look
+                    </h2>
                   </div>
+
+                  {!feed.loading && feed.recommendedPosts.length > 0 && (
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full bg-card-section text-primary"
+                    >
+                      {feed.recommendedPosts.length} picks
+                    </Badge>
+                  )}
                 </div>
-              ) : feed.recommendedPosts.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-                  No recommended posts yet. Join a community or share your first
-                  catch.
-                </div>
-              ) : (
-                feed.recommendedPosts.map((post) => (
-                  <DesktopFishingPost
-                    key={post.id}
-                    post={post}
-                    currentUserId={feed.currentUserId}
-                  />
-                ))
-              )}
-            </div>
-          )}
+
+                {feed.loading && feed.recommendedPosts.length === 0 ? (
+                  <div className="space-y-4">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="animate-pulse rounded-2xl border border-border bg-card p-5"
+                      >
+                        <div className="h-4 w-1/3 rounded bg-muted" />
+                        <div className="mt-3 h-3 w-full rounded bg-muted" />
+                        <div className="mt-3 aspect-[4/3] rounded-xl bg-muted" />
+                      </div>
+                    ))}
+                  </div>
+                ) : feed.error && feed.recommendedPosts.length === 0 ? (
+                  <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive">
+                    {feed.error}
+                    <div className="mt-3">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void feed.reload()}
+                      >
+                        <RefreshCw size={14} />
+                        Try again
+                      </Button>
+                    </div>
+                  </div>
+                ) : feed.recommendedPosts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                    No recommended posts yet. Join a community or share your
+                    first catch.
+                  </div>
+                ) : (
+                  feed.recommendedPosts.map((post) => (
+                    <DesktopFishingPost
+                      key={post.id}
+                      post={post}
+                      currentUserId={feed.currentUserId}
+                    />
+                  ))
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
-        <aside className="col-start-3">
-          <div className="sticky top-8 space-y-5">
+        <aside className="hidden xl:block">
+          <div className="sticky top-6 space-y-4">
             <TrendingSearches
               items={feed.trendingSearches}
               onSelect={search.runSearch}
@@ -217,12 +212,12 @@ export default function DesktopExplore({ feed, search }: DesktopExploreProps) {
               onOpenPost={openPost}
             />
 
-            <section className="rounded-3xl bg-gradient-to-br from-cyan-500 to-blue-600 p-5 text-white shadow-sm">
-              <Flame size={22} />
+            <section className="rounded-2xl border border-border bg-primary p-5 text-primary-foreground">
+              <Flame size={20} className="text-[#9EEAFF]" />
 
-              <h3 className="mt-4 font-bold">Share your best catch</h3>
+              <h3 className="mt-3 font-bold">Share your best catch</h3>
 
-              <p className="mt-2 text-sm leading-6 text-cyan-50">
+              <p className="mt-1.5 text-sm leading-6 text-primary-foreground/80">
                 Post your latest trip and help fellow anglers discover new
                 spots, patterns, and techniques.
               </p>
@@ -230,7 +225,7 @@ export default function DesktopExplore({ feed, search }: DesktopExploreProps) {
               <Button
                 type="button"
                 onClick={() => router.push("/post")}
-                className="mt-4 w-full rounded-xl bg-white text-cyan-700 hover:bg-cyan-50"
+                className="mt-4 min-h-11 w-full rounded-xl bg-white text-[#123C50] hover:bg-card-section"
               >
                 Create a post
               </Button>

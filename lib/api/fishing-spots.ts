@@ -20,9 +20,9 @@ export interface ApiFishingSpot {
   id: string;
   name: string;
   water_type: SpotWaterType;
-  /** Flat coordinates — always `lat`/`lng` on these endpoints. */
-  lat: number;
-  lng: number;
+  /** Flat coordinates — always `lat`/`lng` on these endpoints (null for PRIVATE). */
+  lat?: number | null;
+  lng?: number | null;
   distance_meters?: number | null;
   average_rating?: number | null;
   review_count?: number | null;
@@ -283,8 +283,8 @@ export function discoverySpotToMapItem(spot: ApiDiscoverySpot): ApiFishingSpot {
     id: spot.id,
     name: spot.name,
     water_type: spot.water_type,
-    lat: spot.coordinates?.latitude ?? 0,
-    lng: spot.coordinates?.longitude ?? 0,
+    lat: spot.coordinates?.latitude ?? null,
+    lng: spot.coordinates?.longitude ?? null,
     distance_meters: spot.distance_meters ?? null,
     average_rating: spot.rating_average ?? null,
     review_count: spot.review_count ?? null,

@@ -1,220 +1,174 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Bell,
-  Moon,
-  Sun,
+  Check,
+  CheckCheck,
   Laptop,
-  Image,
-  Globe,
+  LogOut,
+  Moon,
   Ruler,
   Shield,
-  KeyRound,
-  Smartphone,
-  Check,
-  X,
+  Sun,
 } from "lucide-react";
+
 import { SettingsToggle } from "../components/settings-toggle";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  useTheme,
+  type ThemeMode,
+} from "@/app/components/providers/theme-provider";
+import { api } from "@/lib/api";
+import { markAllNotificationsAsRead } from "@/lib/api/notifications";
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  type BrowserNotificationPermission,
+} from "@/lib/browser-notifications";
+import { updatePreferences, usePreferences } from "@/lib/preferences";
 
 export function MoreSettingsSection() {
-  // Notification states
-  const [pauseAll, setPauseAll] = useState(false);
-  const [notifyLikes, setNotifyLikes] = useState(true);
-  const [notifyComments, setNotifyComments] = useState(true);
-  const [notifyFollows, setNotifyFollows] = useState(true);
-  const [notifyMessages, setNotifyMessages] = useState(true);
+  const router = useRouter();
+  const { theme, setTheme } = useTheme();
+  const { unitSystem, browserNotifications: browserNotifEnabled } =
+    usePreferences();
 
-  // Appearance state
-  const [themeMode, setThemeMode] = useState<"light" | "dark" | "system">(
-    "light",
-  );
-
-  // Media & Data state
-  const [uploadHighestQuality, setUploadHighestQuality] = useState(true);
-  const [dataSaver, setDataSaver] = useState(false);
-
-  // Language & Unit
-  const [language, setLanguage] = useState<"id" | "en">("id");
-  const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
-
-  // Security
-  const [twoFactor, setTwoFactor] = useState(true);
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-
-  // Toast
+  const [permissionState, setPermissionState] =
+    useState<BrowserNotificationPermission>("default");
+  const [markingRead, setMarkingRead] = useState(false);
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
+      toastTimerRef.current = null;
     }, 2800);
-  };
+  }, []);
 
-  const handlePasswordChange = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!currentPassword || !newPassword) {
-      showToast("Harap isi semua kolom kata sandi");
-      return;
+  useEffect(() => {
+    queueMicrotask(() => {
+      setPermissionState(getBrowserNotificationPermission());
+    });
+
+    api
+      .getSession()
+      .then((res) => {
+        setSessionEmail(res?.data?.email ?? null);
+      })
+      .catch(() => {});
+
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleToggleBrowserNotifications(next: boolean) {
+    if (next) {
+      const perm = await requestBrowserNotificationPermission();
+      setPermissionState(perm);
+      if (perm !== "granted") {
+        updatePreferences({ browserNotifications: false });
+        showToast(
+          perm === "denied"
+            ? "Browser notifications blocked in browser settings"
+            : "Browser notification permission not granted",
+        );
+        return;
+      }
     }
-    if (newPassword !== confirmPassword) {
-      showToast("Konfirmasi kata sandi tidak cocok!");
-      return;
+    updatePreferences({ browserNotifications: next });
+    showToast(
+      next ? "Browser alerts enabled" : "Browser alerts disabled",
+    );
+  }
+
+  async function handleMarkAllRead() {
+    if (markingRead) return;
+    try {
+      setMarkingRead(true);
+      const count = await markAllNotificationsAsRead();
+      showToast(
+        count > 0
+          ? `Marked ${count} notification${count === 1 ? "" : "s"} as read`
+          : "All notifications are already read",
+      );
+    } catch {
+      showToast("Failed to mark notifications as read");
+    } finally {
+      setMarkingRead(false);
     }
-    setIsPasswordModalOpen(false);
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    showToast("Kata sandi berhasil diperbarui!");
-  };
+  }
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    try {
+      setLoggingOut(true);
+      await api.logout();
+    } catch {
+      api.setSessionToken(null);
+    } finally {
+      setLoggingOut(false);
+      router.replace("/login");
+    }
+  }
+
+  const themeOptions: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
+    { id: "light", label: "Light", icon: Sun },
+    { id: "dark", label: "Dark", icon: Moon },
+    { id: "system", label: "System", icon: Laptop },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Toast Feedback */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl animate-in fade-in slide-in-from-bottom-2">
-          <Check size={16} className="text-emerald-400" />
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl border border-border bg-primary px-4 py-3 text-sm text-primary-foreground shadow-lg"
+        >
+          <Check size={16} className="text-[#9EEAFF]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* ================= 1. NOTIFICATIONS ================= */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Pemberitahuan & Notifikasi
+      {/* 1. APPEARANCE (THEME SWITCHER) */}
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Appearance
       </h3>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
-        {/* Pause All */}
-        <div className="flex items-center justify-between gap-4 p-5">
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Bell size={20} strokeWidth={1.8} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Jeda Semua Notifikasi
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Hentikan sementara semua push notifikasi pada perangkat ini
-              </p>
-            </div>
-          </div>
-          <SettingsToggle
-            checked={pauseAll}
-            onCheckedChange={(val) => {
-              setPauseAll(val);
-              showToast(
-                val ? "Semua notifikasi dijeda" : "Notifikasi kembali aktif",
-              );
-            }}
-          />
-        </div>
-
-        {/* Sub notifications (disabled if pause all is on) */}
-        {!pauseAll && (
-          <>
-            <div className="flex items-center justify-between gap-4 px-5 py-4 pl-16">
-              <div>
-                <p className="text-sm font-medium text-slate-800">
-                  Suka & Reaksi Tangkapan
-                </p>
-                <p className="text-xs text-slate-400">
-                  Saat seseorang menyukai foto ikan Anda
-                </p>
-              </div>
-              <SettingsToggle
-                checked={notifyLikes}
-                onCheckedChange={setNotifyLikes}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 px-5 py-4 pl-16">
-              <div>
-                <p className="text-sm font-medium text-slate-800">
-                  Komentar & Diskusi Spot
-                </p>
-                <p className="text-xs text-slate-400">
-                  Saat seseorang menanyakan umpan atau membalas tips
-                </p>
-              </div>
-              <SettingsToggle
-                checked={notifyComments}
-                onCheckedChange={setNotifyComments}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 px-5 py-4 pl-16">
-              <div>
-                <p className="text-sm font-medium text-slate-800">
-                  Pengikut Baru
-                </p>
-                <p className="text-xs text-slate-400">
-                  Saat angler lain mulai mengikuti profil Anda
-                </p>
-              </div>
-              <SettingsToggle
-                checked={notifyFollows}
-                onCheckedChange={setNotifyFollows}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 px-5 py-4 pl-16">
-              <div>
-                <p className="text-sm font-medium text-slate-800">
-                  Pesan & Ajakan Mancing
-                </p>
-                <p className="text-xs text-slate-400">
-                  Pemberitahuan pesan obrolan langsung
-                </p>
-              </div>
-              <SettingsToggle
-                checked={notifyMessages}
-                onCheckedChange={setNotifyMessages}
-              />
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* ================= 2. APPEARANCE ================= */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Tampilan Antarmuka
-      </h3>
-
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-        <p className="text-sm font-semibold text-slate-900">
-          Pilih Tema Aplikasi
-        </p>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Sesuaikan nuansa tampilan visual layar Anda
+      <div className="overflow-hidden rounded-2xl border border-border bg-card p-5">
+        <p className="text-sm font-semibold text-foreground">App Theme</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Choose Light, Dark, or follow your device system theme.
         </p>
 
         <div className="mt-4 grid grid-cols-3 gap-3">
-          {[
-            { id: "light", label: "Terang", icon: Sun },
-            { id: "dark", label: "Gelap", icon: Moon },
-            { id: "system", label: "Sistem", icon: Laptop },
-          ].map((mode) => {
+          {themeOptions.map((mode) => {
             const Icon = mode.icon;
-            const isSelected = themeMode === mode.id;
+            const isSelected = theme === mode.id;
             return (
               <button
                 key={mode.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => {
-                  setThemeMode(mode.id as any);
-                  showToast(`Tema diubah ke ${mode.label}`);
+                  setTheme(mode.id);
+                  showToast(`Theme set to ${mode.label}`);
                 }}
-                className={`flex flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-all ${
+                className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-colors ${
                   isSelected
-                    ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                    : "border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-100"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-foreground hover:bg-text-hover"
                 }`}
               >
                 <Icon size={20} />
@@ -225,313 +179,147 @@ export function MoreSettingsSection() {
         </div>
       </div>
 
-      {/* ================= 3. MEDIA QUALITY & DATA ================= */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Kualitas Media & Penggunaan Data
+      {/* 2. NOTIFICATIONS */}
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Notifications
       </h3>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
-        {/* Upload at highest quality */}
+      <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
         <div className="flex items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Image size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <Bell size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Unggah Kualitas Tertinggi
+              <p className="text-sm font-semibold text-foreground">
+                Browser Desktop Alerts
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Selalu unggah foto tangkapan & video dalam resolusi tertinggi
-                (Full HD)
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Show realtime SSE alerts when likes, comments, or follows
+                arrive (Permission: {permissionState}).
               </p>
             </div>
           </div>
           <SettingsToggle
-            checked={uploadHighestQuality}
-            onCheckedChange={(val) => {
-              setUploadHighestQuality(val);
-              showToast(
-                val
-                  ? "Kualitas unggahan tertinggi aktif"
-                  : "Kualitas unggahan standar",
-              );
-            }}
+            checked={browserNotifEnabled}
+            onCheckedChange={(val) => void handleToggleBrowserNotifications(val)}
+            ariaLabel="Toggle browser desktop alerts"
           />
         </div>
 
-        {/* Data Saver */}
-        <div className="flex items-center justify-between gap-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Smartphone size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <CheckCheck size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Penghemat Data Seluler
+              <p className="text-sm font-semibold text-foreground">
+                Clear Unread Notifications
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Kurangi resolusi video reels saat tidak tersambung ke Wi-Fi
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Mark all current inbox notifications as read on the server.
               </p>
             </div>
           </div>
-          <SettingsToggle
-            checked={dataSaver}
-            onCheckedChange={(val) => {
-              setDataSaver(val);
-              showToast(
-                val ? "Penghemat data aktif" : "Penghemat data nonaktif",
-              );
-            }}
-          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={markingRead}
+            onClick={() => void handleMarkAllRead()}
+            className="min-h-10 rounded-full border-border text-xs font-semibold"
+          >
+            {markingRead ? "Updating..." : "Mark all read"}
+          </Button>
         </div>
       </div>
 
-      {/* ================= 4. LANGUAGE & MEASUREMENT ================= */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Bahasa & Satuan Komunitas
+      {/* 3. MEASUREMENT UNITS */}
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Logbook Units
       </h3>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
-        {/* Language */}
-        <div className="flex items-center justify-between gap-4 p-5">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Globe size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <Ruler size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Bahasa Aplikasi
+              <p className="text-sm font-semibold text-foreground">
+                Catch Weight &amp; Length Units
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {language === "id" ? "Bahasa Indonesia" : "English (US)"}
-              </p>
-            </div>
-          </div>
-          <div className="flex rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setLanguage("id");
-                showToast("Bahasa diatur ke Bahasa Indonesia");
-              }}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
-                language === "id"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500"
-              }`}
-            >
-              ID
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLanguage("en");
-                showToast("Language set to English");
-              }}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
-                language === "en"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500"
-              }`}
-            >
-              EN
-            </button>
-          </div>
-        </div>
-
-        {/* Measurement Unit */}
-        <div className="flex items-center justify-between gap-4 p-5">
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Ruler size={20} strokeWidth={1.8} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Satuan Berat & Panjang Tangkapan
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {unitSystem === "metric"
-                  ? "Metrik (Kilogram, Centimeter)"
-                  : "Imperial (Pound, Inci)"}
+                  ? "Metric (kg, cm)"
+                  : "Imperial (lbs, in)"}
               </p>
             </div>
           </div>
-          <div className="flex rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setUnitSystem("metric");
-                showToast("Satuan metrik (kg/cm) diterapkan");
-              }}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
-                unitSystem === "metric"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500"
-              }`}
-            >
-              Metrik
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setUnitSystem("imperial");
-                showToast("Satuan imperial (lbs/inch) diterapkan");
-              }}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
-                unitSystem === "imperial"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500"
-              }`}
-            >
-              Imperial
-            </button>
+
+          <div className="flex rounded-xl border border-border bg-muted p-1">
+            {(
+              [
+                { id: "metric", label: "Metric" },
+                { id: "imperial", label: "Imperial" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  updatePreferences({ unitSystem: opt.id });
+                  showToast(`Units switched to ${opt.label}`);
+                }}
+                className={`min-h-9 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                  unitSystem === opt.id
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* ================= 5. SECURITY & LOGIN ================= */}
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Keamanan Akun
+      {/* 4. AUTHENTICATION & SESSION */}
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Session &amp; Security
       </h3>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
-        {/* 2FA */}
-        <div className="flex items-center justify-between gap-4 p-5">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Shield size={20} strokeWidth={1.8} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+              <Shield size={19} strokeWidth={1.8} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Autentikasi Dua Faktor (2FA)
+              <p className="text-sm font-semibold text-foreground">
+                Google OAuth Session
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Lindungi akun memancing Anda dengan verifikasi keamanan tambahan
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {sessionEmail
+                  ? `Signed in as ${sessionEmail}`
+                  : "Active server-side session"}
               </p>
             </div>
           </div>
-          <SettingsToggle
-            checked={twoFactor}
-            onCheckedChange={(val) => {
-              setTwoFactor(val);
-              showToast(val ? "2FA diaktifkan" : "2FA dinonaktifkan");
-            }}
-          />
-        </div>
 
-        {/* Change Password */}
-        <div>
-          <div className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50/80">
-            <div className="flex items-center gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                <KeyRound size={20} strokeWidth={1.8} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-900">
-                  Ubah Kata Sandi
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Perbarui kata sandi akun untuk menjaga keamanan
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              onClick={() => setIsPasswordModalOpen(true)}
-              size="sm"
-              className="rounded-full border-slate-200 text-xs font-medium text-slate-700"
-            >
-              Ubah
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+            className="min-h-10 gap-1.5 rounded-full border-destructive/30 text-xs font-semibold text-destructive hover:bg-destructive/10"
+          >
+            <LogOut size={14} />
+            {loggingOut ? "Signing out..." : "Sign out"}
+          </Button>
         </div>
       </div>
-
-      {/* Password Modal */}
-      {isPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <KeyRound size={20} className="text-slate-700" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Perbarui Kata Sandi
-                </h3>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsPasswordModalOpen(false)}
-                className="rounded-full h-8 w-8 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </Button>
-            </div>
-
-            <form onSubmit={handlePasswordChange} className="mt-4 space-y-3">
-              <div>
-                <label className="text-xs font-medium text-slate-700">
-                  Kata Sandi Saat Ini
-                </label>
-                <Input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1 rounded-xl border-slate-200"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-slate-700">
-                  Kata Sandi Baru
-                </label>
-                <Input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimal 8 karakter"
-                  className="mt-1 rounded-xl border-slate-200"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-slate-700">
-                  Ulangi Kata Sandi Baru
-                </label>
-                <Input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Ketik ulang kata sandi baru"
-                  className="mt-1 rounded-xl border-slate-200"
-                  required
-                />
-              </div>
-
-              <div className="mt-6 flex gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsPasswordModalOpen(false)}
-                  className="flex-1 rounded-full border-slate-200 text-xs"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  className="flex-1 rounded-full bg-slate-900 text-xs text-white hover:bg-slate-800"
-                >
-                  Simpan Kata Sandi
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

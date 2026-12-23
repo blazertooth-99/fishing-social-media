@@ -1,5 +1,8 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import gsap from "gsap";
 import {
   ArrowLeft,
   ChevronRight,
@@ -8,14 +11,19 @@ import {
   LogOut,
   SlidersHorizontal,
   UserRoundCheck,
-  CheckCircle2,
 } from "lucide-react";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { api } from "@/lib/api";
+import { prefersReducedMotion } from "@/lib/gsap";
 
 import { SettingsSectionId } from "@/app/components/shared/settings/settings-types";
 import { PrivacySection } from "@/app/components/shared/settings/sections/privacy-section";
@@ -27,32 +35,32 @@ const settingsItems: {
   id: SettingsSectionId;
   title: string;
   description: string;
-  icon: any;
+  icon: typeof LockKeyhole;
   badge?: string;
 }[] = [
   {
     id: "privacy",
     title: "Privacy",
-    description: "Control who can see your content and interact with you.",
+    description: "Default post & location privacy, blocked users, and likes.",
     icon: LockKeyhole,
   },
   {
     id: "account-status",
-    title: "Account status",
-    description: "See if your account or content has any restrictions.",
+    title: "Account & Profile",
+    description: "Session status, profile details, username check, and delete.",
     icon: UserRoundCheck,
-    badge: "Good standing",
+    badge: "Active",
   },
   {
     id: "more-settings",
-    title: "More settings",
-    description: "Manage notifications, appearance, language and preferences.",
+    title: "Preferences & Theme",
+    description: "Light/Dark/System theme, notifications, units, and sign out.",
     icon: SlidersHorizontal,
   },
   {
     id: "help",
-    title: "Help",
-    description: "Find answers and get support for your account.",
+    title: "Help & Reports",
+    description: "Submit moderation reports, FAQs, and cache management.",
     icon: CircleHelp,
   },
 ];
@@ -61,63 +69,40 @@ export default function MobileSettings() {
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  const [activeSection, setActiveSection] = useState<"main" | SettingsSectionId>("main");
+  const [activeSection, setActiveSection] = useState<
+    "main" | SettingsSectionId
+  >("main");
   const [loggingOut, setLoggingOut] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  /*
-   * ========================================
-   * GSAP ANIMATION ON SECTION CHANGE
-   * ========================================
-   */
   useLayoutEffect(() => {
+    if (prefersReducedMotion()) return;
     const ctx = gsap.context(() => {
       if (activeSection === "main") {
-        gsap
-          .timeline({ defaults: { ease: "power3.out" } })
-          .from(".mobile-settings-header", {
-            y: -15,
-            opacity: 0,
-            duration: 0.35,
-          })
-          .from(
-            ".mobile-settings-item",
-            {
-              x: -15,
-              opacity: 0,
-              duration: 0.3,
-              stagger: 0.06,
-            },
-            "-=0.1"
-          );
+        gsap.from(".mobile-settings-item", {
+          y: 8,
+          opacity: 0,
+          duration: 0.25,
+          stagger: 0.04,
+          ease: "power2.out",
+          force3D: true,
+          clearProps: "transform,opacity",
+        });
       } else {
-        gsap
-          .timeline({ defaults: { ease: "power3.out" } })
-          .from(".mobile-sub-header", {
-            y: -10,
-            opacity: 0,
-            duration: 0.3,
-          })
-          .from(
-            ".mobile-sub-content",
-            {
-              x: 15,
-              opacity: 0,
-              duration: 0.3,
-            },
-            "-=0.1"
-          );
+        gsap.from(".mobile-sub-content", {
+          x: 10,
+          opacity: 0,
+          duration: 0.25,
+          ease: "power2.out",
+          force3D: true,
+          clearProps: "transform,opacity",
+        });
       }
     }, containerRef);
 
     return () => ctx.revert();
   }, [activeSection]);
 
-  /*
-   * ========================================
-   * LOGOUT
-   * ========================================
-   */
   const handleLogout = async () => {
     if (loggingOut) return;
 
@@ -125,8 +110,7 @@ export default function MobileSettings() {
       setLoggingOut(true);
       await api.logout();
       router.replace("/login");
-    } catch (error) {
-      console.error("LOGOUT ERROR:", error);
+    } catch {
       api.setSessionToken(null);
       router.replace("/login");
     } finally {
@@ -140,41 +124,41 @@ export default function MobileSettings() {
       case "privacy":
         return "Privacy";
       case "account-status":
-        return "Account Status";
+        return "Account & Profile";
       case "more-settings":
-        return "More Settings";
+        return "Preferences & Theme";
       case "help":
-        return "Help & Support";
+        return "Help & Reports";
       default:
         return "Settings";
     }
   };
 
   return (
-    <main ref={containerRef} className="min-h-dvh bg-slate-50 text-slate-900 pb-20">
-      {/* ========================================================
-          1. MAIN SETTINGS VIEW
-      ======================================================== */}
+    <main
+      ref={containerRef}
+      className="min-h-dvh overflow-x-hidden bg-background pb-20 text-foreground"
+    >
       {activeSection === "main" ? (
         <div>
-          {/* STICKY HEADER */}
-          <header className="mobile-settings-header sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-xl">
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.back()}
-                className="h-9 w-9 rounded-full text-slate-700 hover:bg-slate-100"
-              >
-                <ArrowLeft size={20} />
-              </Button>
-              <h1 className="text-base font-bold tracking-tight text-slate-900">Settings</h1>
-            </div>
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-navigation/95 px-3 backdrop-blur-md">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => router.back()}
+              aria-label="Go back"
+              className="h-11 w-11 rounded-full text-foreground hover:bg-text-hover"
+            >
+              <ArrowLeft size={20} />
+            </Button>
+            <h1 className="text-base font-bold tracking-tight text-foreground">
+              Settings
+            </h1>
           </header>
 
-          {/* LIST GROUP (THREADS STYLE) */}
-          <div className="p-4 space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
+          <div className="mx-auto max-w-xl space-y-4 p-4">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
               {settingsItems.map((item) => {
                 const Icon = item.icon;
 
@@ -183,87 +167,82 @@ export default function MobileSettings() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveSection(item.id)}
-                    className="mobile-settings-item group flex w-full items-center gap-4 px-4 py-4 text-left transition-colors active:bg-slate-50"
+                    className="mobile-settings-item group flex min-h-16 w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-text-hover"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 group-hover:bg-slate-200">
-                      <Icon size={20} strokeWidth={1.8} />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card-section text-icon">
+                      <Icon size={19} strokeWidth={1.8} />
                     </span>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="block text-sm font-semibold text-slate-900">
+                        <span className="truncate text-sm font-semibold text-foreground">
                           {item.title}
                         </span>
                         {item.badge && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            <CheckCircle2 size={10} />
+                          <span className="inline-flex items-center rounded-full bg-card-section px-2 py-0.5 text-[10px] font-semibold text-icon">
                             {item.badge}
                           </span>
                         )}
                       </div>
 
-                      <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">
+                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                         {item.description}
                       </span>
                     </div>
 
-                    <ChevronRight size={18} className="shrink-0 text-slate-300" />
+                    <ChevronRight
+                      size={18}
+                      className="shrink-0 text-muted-foreground"
+                    />
                   </button>
                 );
               })}
             </div>
 
-            {/* LOGOUT GROUP */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="mobile-settings-item group flex w-full items-center gap-4 px-4 py-4 text-left text-red-600 transition-colors active:bg-red-50"
+                className="mobile-settings-item group flex min-h-16 w-full items-center gap-3.5 px-4 py-3.5 text-left text-destructive transition-colors hover:bg-destructive/10"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-500">
-                  <LogOut size={20} strokeWidth={1.8} />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+                  <LogOut size={19} strokeWidth={1.8} />
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Logout</span>
-                  <span className="mt-0.5 block text-xs text-red-400">
-                    Keluar dari akun Anda
+                  <span className="block text-sm font-semibold">Sign out</span>
+                  <span className="mt-0.5 block text-xs text-destructive/80">
+                    End current session
                   </span>
                 </div>
 
-                <ChevronRight size={18} className="shrink-0 text-red-300" />
+                <ChevronRight
+                  size={18}
+                  className="shrink-0 text-destructive/60"
+                />
               </button>
-            </div>
-
-            {/* FOOTER */}
-            <div className="pt-6 pb-12 text-center">
-              <p className="text-xs font-medium text-slate-400">Fishing Community</p>
-              <p className="mt-1 text-[11px] text-slate-300">Made for anglers 🎣</p>
             </div>
           </div>
         </div>
       ) : (
-        /* ========================================================
-            2. SUB-SECTION DRILL-DOWN VIEW
-        ======================================================== */
         <div>
-          {/* SUBPAGE STICKY HEADER */}
-          <header className="mobile-sub-header sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-navigation/95 px-3 backdrop-blur-md">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               onClick={() => setActiveSection("main")}
-              className="h-9 w-9 rounded-full text-slate-700 hover:bg-slate-100"
+              aria-label="Back to settings menu"
+              className="h-11 w-11 rounded-full text-foreground hover:bg-text-hover"
             >
               <ArrowLeft size={20} />
             </Button>
-            <h1 className="text-base font-bold tracking-tight text-slate-900">
+            <h1 className="text-base font-bold tracking-tight text-foreground">
               {getSectionTitle()}
             </h1>
           </header>
 
-          {/* SUBPAGE CONTENT */}
-          <div className="mobile-sub-content p-4">
+          <div className="mobile-sub-content mx-auto max-w-xl p-4">
             {activeSection === "privacy" && <PrivacySection />}
             {activeSection === "account-status" && <AccountStatusSection />}
             {activeSection === "more-settings" && <MoreSettingsSection />}
@@ -272,37 +251,35 @@ export default function MobileSettings() {
         </div>
       )}
 
-      {/* ================= MODAL: LOGOUT CONFIRMATION ================= */}
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-2xl animate-in zoom-in-95">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600">
-              <LogOut size={22} />
-            </div>
-            <h3 className="mt-4 text-base font-bold text-slate-900">Konfirmasi Keluar</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Apakah Anda yakin ingin keluar dari akun Fishing Community?
-            </p>
-
-            <div className="mt-6 flex flex-col gap-2">
-              <Button
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="w-full rounded-full bg-red-600 text-xs font-semibold text-white hover:bg-red-700"
-              >
-                {loggingOut ? "Logging out..." : "Ya, Keluar"}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowLogoutConfirm(false)}
-                className="w-full rounded-full border-slate-200 text-xs text-slate-700"
-              >
-                Batal
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
+        <DialogContent className="sm:max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Sign out of Fishman?</DialogTitle>
+            <DialogDescription>
+              You will need to sign in again with Google to access your feed
+              and logbook.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowLogoutConfirm(false)}
+              disabled={loggingOut}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleLogout}
+              disabled={loggingOut}
+            >
+              {loggingOut ? "Signing out..." : "Sign out"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

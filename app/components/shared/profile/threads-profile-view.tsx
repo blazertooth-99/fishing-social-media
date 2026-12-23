@@ -52,7 +52,7 @@ import CreatePost from "@/app/components/shared/post/create-post";
 import FollowListDialog, {
   type FollowListTab,
 } from "@/app/components/shared/profile/follow-list-dialog";
-// import { useTheme } from "@/app/components/providers/theme-provider";
+import { FishingLogbookTabs } from "@/app/components/shared/profile/fishing-logbook-tabs";
 import { api } from "@/lib/api";
 
 export interface ProfileUpdateData {
@@ -191,9 +191,9 @@ export function ThreadsProfileView({
   // const { theme, setTheme, resolvedTheme } = useTheme();
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<"post" | "replies" | "media">(
-    "post",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "post" | "replies" | "media" | "catches" | "gear" | "stats"
+  >("post");
 
   // Edit Profile Dialog State
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -289,12 +289,16 @@ export function ThreadsProfileView({
     void loadUserReplies();
   }, [activeTab, loadUserReplies]);
 
-  // Edited post (PATCH + re-fetched detail) replaces the item in place.
   function handlePostUpdated(updated: ApiPost) {
     setUserPosts((prev) =>
       prev.map((p) => (p.id === updated.id ? updated : p)),
     );
     showToast("Post updated!");
+  }
+
+  function handlePostDeleted(postId: string) {
+    setUserPosts((prev) => prev.filter((p) => p.id !== postId));
+    showToast("Post deleted");
   }
 
   // Fresh post from the profile composer goes on top (same flow as /feed).
@@ -318,11 +322,30 @@ export function ThreadsProfileView({
 
   // Toast / feedback message
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const previewObjectUrlRef = useRef<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2500);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+      }
+    };
+  }, []);
 
   const initials =
     profile.display_name?.trim().slice(0, 2).toUpperCase() || "AN";
@@ -379,8 +402,13 @@ export function ThreadsProfileView({
       return;
     }
 
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+    }
+    const objectUrl = URL.createObjectURL(file);
+    previewObjectUrlRef.current = objectUrl;
     setAvatarFile(file);
-    setPreviewAvatar(URL.createObjectURL(file));
+    setPreviewAvatar(objectUrl);
     setFormError(null);
   }
 
@@ -428,7 +456,7 @@ export function ThreadsProfileView({
   };
 
   return (
-    <div className="mx-auto rounded-3xl border-slate-100 bg-white shadow-sm p-6">
+    <div className="mx-auto rounded-2xl border border-border bg-card p-4 sm:p-6">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl dark:bg-white dark:text-slate-900 animate-in fade-in slide-in-from-bottom-2">
@@ -677,15 +705,17 @@ export function ThreadsProfileView({
       </section>
 
       {/* ========================================================
-          4. SEGMENTED TABS (Matching Wireframe)
-          - Post (Active filled pill) | Replies | Media
+          4. SEGMENTED TABS
       ======================================================== */}
-      <section className="mt-4 border-b border-slate-200/80 dark:border-slate-800">
-        <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100/60 dark:bg-slate-900/60 rounded-2xl">
+      <section className="mt-4 border-b border-border pb-3">
+        <div className="flex gap-1.5 overflow-x-auto rounded-2xl bg-muted p-1 scrollbar-none">
           {[
             { id: "post" as const, label: "Posts" },
             { id: "replies" as const, label: "Replies" },
             { id: "media" as const, label: "Media" },
+            { id: "catches" as const, label: "Catches" },
+            { id: "gear" as const, label: "Gear" },
+            { id: "stats" as const, label: "Stats" },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -693,10 +723,11 @@ export function ThreadsProfileView({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-2.5 text-center text-sm font-semibold rounded-xl transition-all ${isActive
-                  ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                  }`}
+                className={`min-h-10 flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-center text-xs sm:text-sm font-semibold transition-colors ${
+                  isActive
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
               >
                 {tab.label}
               </button>
@@ -715,10 +746,14 @@ export function ThreadsProfileView({
       )}
 
       {/* ========================================================
-          6. POSTS / REPLIES / MEDIA TABS (real API data)
+          6. POSTS / REPLIES / MEDIA / LOGBOOK TABS
       ======================================================== */}
       <section className="py-6">
-        {activeTab === "replies" ? (
+        {activeTab === "catches" ||
+        activeTab === "gear" ||
+        activeTab === "stats" ? (
+          <FishingLogbookTabs activeTab={activeTab} onNotify={showToast} />
+        ) : activeTab === "replies" ? (
           repliesLoading ? (
             <div className="space-y-4">
               {Array.from({ length: 2 }).map((_, i) => (
@@ -807,6 +842,7 @@ export function ThreadsProfileView({
                     post={post}
                     currentUserId={profile.user_id}
                     onPostUpdated={handlePostUpdated}
+                    onPostDeleted={handlePostDeleted}
                   />
                 ) : (
                   <MobileFishingPost
@@ -814,6 +850,7 @@ export function ThreadsProfileView({
                     post={post}
                     currentUserId={profile.user_id}
                     onPostUpdated={handlePostUpdated}
+                    onPostDeleted={handlePostDeleted}
                   />
                 ),
               )}

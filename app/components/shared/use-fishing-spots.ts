@@ -99,7 +99,9 @@ export function useFishingSpots(opts?: UseFishingSpotsOptions) {
   }, [debouncedQuery, coords, limit]);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => {
+      void load();
+    });
   }, [load]);
 
   const prependSpot = useCallback((spot: ApiFishingSpot) => {

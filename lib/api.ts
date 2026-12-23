@@ -10,6 +10,13 @@ const API_URL =
   "https://api-fishing.janissaryid.com/api/v1";
 
 const SESSION_TOKEN_KEY = "fishing_session_token";
+export const SESSION_CLEARED_EVENT = "fishman:session-cleared";
+
+export function notifySessionCleared() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SESSION_CLEARED_EVENT));
+  }
+}
 
 class ApiService {
   private apiBase: string;
@@ -150,6 +157,7 @@ class ApiService {
     } finally {
       this.setSessionToken(null);
       invalidateSessionCache();
+      notifySessionCleared();
     }
   }
 

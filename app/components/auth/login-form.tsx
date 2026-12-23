@@ -10,32 +10,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-// import { useRouter } from "next/navigation";
 import GoogleLoginButtonN from "@/app/components/auth/GoogleLoginButtonN";
-// import { useAuth } from "@/hooks/use-auth";
+import { prefersReducedMotion } from "@/lib/gsap";
 
 export default function LoginForm() {
-  // const router = useRouter();
-  // const { isAuthenticated, loading } = useAuth();
   const formRef = useRef<HTMLDivElement>(null);
 
   const [showPassword, setShowPassword] = useState(false);
 
-  // useEffect(() => {
-  //   if (!loading && isAuthenticated) {
-  //     router.replace("/feed");
-  //   }
-  // }, [loading, isAuthenticated, router]);
-
   useEffect(() => {
+    if (prefersReducedMotion()) return;
+
     const ctx = gsap.context(() => {
       gsap.from(".login-field", {
-        y: 15,
+        y: 12,
         opacity: 0,
-        duration: 0.5,
-        stagger: 0.08,
-        delay: 0.4,
+        duration: 0.35,
+        stagger: 0.06,
+        delay: 0.15,
         ease: "power2.out",
+        force3D: true,
+        clearProps: "transform,opacity",
       });
     }, formRef);
 
@@ -44,24 +39,24 @@ export default function LoginForm() {
 
   return (
     <div ref={formRef}>
-      <div className="mb-8">
-        <p className="mb-3 text-sm font-semibold text-emerald-600">
-          Welcome back 👋
+      <div className="mb-7 sm:mb-8">
+        <p className="mb-2.5 text-sm font-semibold text-link">
+          Welcome back
         </p>
 
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
           Welcome back,
           <br />
-          <span className="text-emerald-600">Angler.</span>
+          <span className="text-link">Angler.</span>
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-slate-500">
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
           Sign in to continue your fishing journey and see what your community
           is catching.
         </p>
       </div>
 
-      <form className="space-y-5">
+      <form className="space-y-4 sm:space-y-5">
         {/* EMAIL */}
         <div className="login-field space-y-2">
           <Label htmlFor="email">Email address</Label>
@@ -69,26 +64,27 @@ export default function LoginForm() {
           <div className="relative">
             <Mail
               size={17}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
 
             <Input
               id="email"
               type="email"
               placeholder="you@example.com"
-              className="h-12 rounded-xl border-slate-200 pl-10 shadow-none focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20"
+              className="h-12 rounded-xl border-border bg-background pl-10 text-foreground shadow-none focus-visible:border-link focus-visible:ring-link/20"
             />
           </div>
         </div>
 
         {/* PASSWORD */}
         <div className="login-field space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <Label htmlFor="password">Password</Label>
 
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-emerald-600 hover:text-emerald-700"
+              className="text-xs font-medium text-link hover:underline"
             >
               Forgot password?
             </Link>
@@ -97,20 +93,22 @@ export default function LoginForm() {
           <div className="relative">
             <LockKeyhole
               size={17}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
 
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
-              className="h-12 rounded-xl border-slate-200 pl-10 pr-11 shadow-none focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20"
+              className="h-12 rounded-xl border-border bg-background pl-10 pr-12 text-foreground shadow-none focus-visible:border-link focus-visible:ring-link/20"
             />
 
             <button
               type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((value) => !value)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
             >
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
@@ -121,35 +119,38 @@ export default function LoginForm() {
         <div className="login-field">
           <Button
             type="submit"
-            className="group h-12 w-full rounded-xl bg-emerald-600 font-semibold shadow-lg shadow-emerald-600/20 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/30"
+            className="group h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
           >
             Sign in
             <ArrowRight
               size={17}
-              className="ml-2 transition-transform duration-200 group-hover:translate-x-1"
+              aria-hidden="true"
+              className="ml-2 transition-transform duration-200 group-hover:translate-x-0.5"
             />
           </Button>
         </div>
       </form>
 
       {/* DIVIDER */}
-      <div className="my-7 flex items-center gap-4">
+      <div className="my-6 flex items-center gap-4 sm:my-7">
         <Separator className="flex-1" />
 
-        <span className="text-xs text-slate-400">OR</span>
+        <span className="text-xs text-muted-foreground">OR</span>
 
         <Separator className="flex-1" />
       </div>
+
       <div className="relative mx-auto items-center justify-center">
         {/* GOOGLE */}
         <GoogleLoginButtonN />
       </div>
+
       {/* REGISTER */}
-      <p className="mt-8 text-center text-sm text-slate-500">
-        New to AnglerHub?{" "}
+      <p className="mt-7 text-center text-sm text-muted-foreground sm:mt-8">
+        New to Fishman?{" "}
         <Link
           href="/register"
-          className="font-semibold text-emerald-600 hover:text-emerald-700"
+          className="font-semibold text-link hover:underline"
         >
           Create an account
         </Link>

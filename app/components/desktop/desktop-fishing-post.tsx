@@ -1,14 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, MapPin, MoreHorizontal, Pencil } from "lucide-react";
-
+import Link from "next/link";
 import Image from "next/image";
+import { Bookmark, MapPin, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +29,8 @@ import CommunityTag from "@/app/components/shared/post/community-tag";
 import PostActions from "@/app/components/shared/post/post-actions";
 
 import {
+  deletePost,
+  extractApiErrorMessage,
   formatRelativeTime,
   resolveMediaUrl,
   type ApiPost,
@@ -29,9 +39,9 @@ import { getAvatarUrl } from "@/lib/api/media";
 
 interface DesktopFishingPostProps {
   post: ApiPost;
-  /** Viewer id — Edit option only shows when it matches the post author. */
   currentUserId?: string | null;
   onPostUpdated?: (post: ApiPost) => void;
+  onPostDeleted?: (postId: string) => void;
   focusComments?: boolean;
   requestedCommentId?: string | null;
   highlightRecentComment?: boolean;
@@ -51,12 +61,17 @@ export default function DesktopFishingPost({
   post,
   currentUserId,
   onPostUpdated,
+  onPostDeleted,
   focusComments = false,
   requestedCommentId = null,
   highlightRecentComment = false,
   allowAutoOpen = false,
 }: DesktopFishingPostProps) {
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const isOwner = Boolean(currentUserId) && currentUserId === post.author_id;
   const authorName = post.author_display_name || post.author_username;
   const avatarUrl = getAvatarUrl(post.author_avatar_media_id);
@@ -69,30 +84,55 @@ export default function DesktopFishingPost({
       ? "Private location"
       : (post.location.name ?? "Shared location");
 
+  async function handleConfirmDelete() {
+    if (deleting) return;
+    try {
+      setDeleting(true);
+      setDeleteError(null);
+      await deletePost(post.id);
+      setDeleteOpen(false);
+      onPostDeleted?.(post.id);
+    } catch (err) {
+      setDeleteError(extractApiErrorMessage(err, "Failed to delete post"));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
-    <Card className="feed-card overflow-hidden rounded-3xl border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <Card className="feed-card overflow-hidden rounded-2xl border border-border bg-card shadow-none transition-colors hover:border-link/40">
       {/* HEADER */}
-      <div className="flex items-center justify-between p-5 pb-3">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-11 w-11 ring-2 ring-emerald-50">
-            {avatarUrl && <AvatarImage src={avatarUrl} alt={authorName} />}
-            <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-cyan-500 text-white">
-              {initials(authorName)}
-            </AvatarFallback>
-          </Avatar>
+      <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            href={`/users/${encodeURIComponent(post.author_username)}`}
+            aria-label={`View ${authorName}'s profile`}
+          >
+            <Avatar className="h-10 w-10 border border-border">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={authorName} />}
+              <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
+                {initials(authorName)}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-bold text-slate-900">
+              <Link
+                href={`/users/${encodeURIComponent(post.author_username)}`}
+                className="truncate text-sm font-semibold text-foreground hover:underline"
+              >
                 {post.author_display_name}
-              </p>
+              </Link>
 
-              <span className="text-xs text-slate-400">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {formatRelativeTime(post.created_at)}
               </span>
             </div>
 
-            <p className="text-xs text-slate-400">@{post.author_username}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              @{post.author_username}
+            </p>
 
             {post.community_id && (
               <div className="mt-1">
@@ -106,10 +146,15 @@ export default function DesktopFishingPost({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon" className="rounded-full" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Post options"
+                  className="h-9 w-9 rounded-full text-muted-foreground hover:bg-text-hover hover:text-foreground"
+                />
               }
             >
-              <MoreHorizontal size={19} />
+              <MoreHorizontal size={18} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem
@@ -119,33 +164,50 @@ export default function DesktopFishingPost({
                 <Pencil size={15} />
                 <span>Edit post</span>
               </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteOpen(true);
+                }}
+                className="cursor-pointer gap-2"
+              >
+                <Trash2 size={15} />
+                <span>Delete post</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <Button variant="ghost" size="icon" className="rounded-full">
-            <MoreHorizontal size={19} />
-          </Button>
+          <Link
+            href={`/users/${encodeURIComponent(post.author_username)}`}
+            aria-label={`View @${post.author_username}`}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-text-hover hover:text-foreground"
+          >
+            <MoreHorizontal size={18} />
+          </Link>
         )}
       </div>
 
       {/* CONTENT */}
-      <div className="px-5 pb-4">
-        <p className="text-sm leading-6 text-slate-700">{post.content}</p>
+      <div className="px-5 pb-3">
+        <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">
+          {post.content}
+        </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
           {locationLabel && (
             <Badge
               variant="secondary"
-              className="gap-1 rounded-full bg-emerald-50 text-emerald-700"
+              className="gap-1 rounded-full bg-card-section text-link"
             >
-              <MapPin size={13} />
+              <MapPin size={12} />
               {locationLabel}
             </Badge>
           )}
 
           <Badge
             variant="secondary"
-            className="gap-1 rounded-full bg-slate-100 text-slate-600"
+            className="gap-1 rounded-full bg-muted text-muted-foreground"
           >
             {post.privacy}
             {post.location ? ` · ${post.location.privacy}` : ""}
@@ -153,33 +215,25 @@ export default function DesktopFishingPost({
         </div>
       </div>
 
-      {/* IMAGE — GET /api/v1/posts/{id} -> media[].display_url */}
+      {/* IMAGE */}
       {cover && (
-        <div className="px-3">
-          <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-200">
+        <div className="px-5 pb-2">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted">
             <Image
               src={cover}
               alt={`Catch by ${post.author_display_name}`}
               fill
               loading="eager"
-              sizes="(max-width: 1280px) 60vw, 700px"
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              sizes="(max-width: 1280px) 60vw, 640px"
+              className="object-cover"
               unoptimized
             />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-            {locationLabel && (
-              <div className="absolute bottom-4 left-4 rounded-full bg-black/40 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-                📍 {locationLabel}
-              </div>
-            )}
           </div>
         </div>
       )}
 
       {/* ACTION */}
-      <div className="p-4">
+      <div className="px-5 py-3">
         <div className="flex items-center justify-between">
           <PostActions
             post={post}
@@ -194,20 +248,57 @@ export default function DesktopFishingPost({
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-xl text-slate-500"
+            aria-label="Save post"
+            className="h-9 w-9 rounded-full text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
-            <Bookmark size={18} />
+            <Bookmark size={17} />
           </Button>
         </div>
       </div>
 
       {isOwner && (
-        <EditPostDialog
-          post={post}
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          onUpdated={onPostUpdated}
-        />
+        <>
+          <EditPostDialog
+            post={post}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            onUpdated={onPostUpdated}
+          />
+
+          <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <DialogContent className="sm:max-w-sm">
+              <DialogHeader>
+                <DialogTitle>Delete post?</DialogTitle>
+                <DialogDescription>
+                  This removes your post and cannot be undone.
+                </DialogDescription>
+              </DialogHeader>
+              {deleteError && (
+                <p className="text-xs font-medium text-destructive">
+                  {deleteError}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDeleteOpen(false)}
+                  disabled={deleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleConfirmDelete}
+                  disabled={deleting}
+                >
+                  {deleting ? "Deleting..." : "Delete"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </Card>
   );

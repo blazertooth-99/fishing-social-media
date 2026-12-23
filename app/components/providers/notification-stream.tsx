@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Heart, MessageCircle, X } from "lucide-react";
 
 import { API_BASE_URL } from "@/lib/api/client";
+import { getCachedSession, invalidateSessionCache } from "@/lib/api/session";
+import { notifySessionCleared } from "@/lib/api";
 import {
   broadcastNotificationReceived,
   broadcastNotificationsRead,
@@ -98,11 +100,18 @@ export default function NotificationStream({
   const { session } = useAuth();
   const [toast, setToast] = useState<ApiNotification | null>(null);
   const [permission, setPermission] =
-    useState<BrowserNotificationPermission>(getBrowserNotificationPermission);
+    useState<BrowserNotificationPermission>("default");
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setPermission(getBrowserNotificationPermission());
+    });
+  }, []);
 
   useEffect(() => {
     if (!session?.user_id || typeof window === "undefined") return;
 
+    let closed = false;
     const source = new EventSource(`${API_BASE_URL}/notifications/stream`, {
       withCredentials: true,
     });
@@ -132,11 +141,21 @@ export default function NotificationStream({
     };
 
     source.addEventListener("notification", onNotification);
-    source.onerror = (event) => {
-      if ((event as { status?: number }).status === 401) source.close();
+    source.onerror = () => {
+      if (closed) return;
+      // Verify whether the SSE disconnect was caused by an expired session.
+      invalidateSessionCache();
+      void getCachedSession().then((res) => {
+        if (!res?.data && !closed) {
+          closed = true;
+          source.close();
+          notifySessionCleared();
+        }
+      }).catch(() => {});
     };
 
     return () => {
+      closed = true;
       source.removeEventListener("notification", onNotification);
       source.close();
     };
@@ -154,7 +173,7 @@ export default function NotificationStream({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-24 right-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl md:bottom-6"
+          className="fixed bottom-24 right-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-2xl border border-border bg-card p-3 text-foreground shadow-xl md:bottom-6"
         >
           <ToastIcon eventType={toast.event_type} />
           <div className="min-w-0 flex-1 pt-0.5">
@@ -166,8 +185,8 @@ export default function NotificationStream({
               }}
               className="block w-full text-left"
             >
-              <p className="text-xs leading-5 text-slate-700">
-                <span className="font-semibold text-slate-900">
+              <p className="text-xs leading-5 text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   {toast.actor?.display_name ||
                     toast.actor?.username ||
                     "Someone"}
@@ -181,7 +200,7 @@ export default function NotificationStream({
                 onClick={() =>
                   void requestBrowserNotificationPermission().then(setPermission)
                 }
-                className="mt-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700"
+                className="mt-1 text-[11px] font-semibold text-link hover:underline"
               >
                 Enable browser notifications
               </button>
@@ -191,7 +210,7 @@ export default function NotificationStream({
             type="button"
             onClick={() => setToast(null)}
             aria-label="Dismiss notification"
-            className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
             <X size={14} />
           </button>

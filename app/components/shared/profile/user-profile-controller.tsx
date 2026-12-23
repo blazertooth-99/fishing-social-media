@@ -10,6 +10,8 @@ import { useParams, useRouter } from "next/navigation";
 
 import DesktopSidebar from "@/app/components/desktop/desktop-sidebar";
 import MobileBottomNav from "@/app/components/mobile/mobile-bottom-nav";
+import MobileHeader from "@/app/components/mobile/mobile-header";
+import { useAuth } from "@/app/components/providers/auth-provider";
 import { PublicProfileView } from "@/app/components/shared/profile/public-profile-view";
 import {
   getPublicProfile,
@@ -20,6 +22,7 @@ import { getSessionToken } from "@/lib/api/client";
 export default function UserProfileController() {
   const params = useParams<{ username: string }>();
   const router = useRouter();
+  const { user: viewer } = useAuth();
   const username = Array.isArray(params?.username)
     ? params.username[0]
     : params?.username;
@@ -65,19 +68,21 @@ export default function UserProfileController() {
   }, [username, router]);
 
   useEffect(() => {
-    loadProfile();
+    queueMicrotask(() => {
+      void loadProfile();
+    });
   }, [loadProfile]);
 
   if (loading) {
     return (
-      <main className="min-h-screen items-center justify-center bg-white dark:bg-slate-950">
-        <div className="mx-auto max-w-[1400px] grid grid-cols-[240px_minmax(0,680px)_300px] gap-8 px-8 py-8">
-          <aside className="border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+      <main className="min-h-screen bg-background text-foreground">
+        <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[220px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[240px_minmax(0,680px)] xl:gap-8">
+          <aside className="hidden rounded-2xl border border-border bg-navigation md:block">
             <DesktopSidebar />
           </aside>
-          <div className="flex w-full flex-col items-center justify-center">
-            <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-slate-200 dark:border-slate-800 border-t-blue-300" />
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          <div className="flex min-h-[50vh] w-full flex-col items-center justify-center">
+            <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+            <p className="text-sm font-medium text-muted-foreground">
               Loading profile...
             </p>
           </div>
@@ -88,27 +93,26 @@ export default function UserProfileController() {
 
   if (!profile) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-white dark:bg-slate-950 px-6">
+      <main className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
         <div className="max-w-md text-center">
-          <div className="mb-4 text-4xl">🎣</div>
-          <h1 className="mb-2 text-xl font-bold text-slate-900 dark:text-white">
+          <h1 className="mb-2 text-xl font-bold text-foreground">
             Profile not found
           </h1>
-          <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mb-6 text-sm text-muted-foreground">
             {error ?? `User @${username} could not be found.`}
           </p>
           <div className="flex items-center justify-center gap-3">
             <button
               type="button"
               onClick={loadProfile}
-              className="rounded-xl bg-slate-900 dark:bg-white dark:text-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="min-h-11 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
             >
               Try Again
             </button>
             <button
               type="button"
               onClick={() => router.back()}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-11 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-text-hover"
             >
               Go Back
             </button>
@@ -122,14 +126,15 @@ export default function UserProfileController() {
     <>
       {/* DESKTOP */}
       <div className="hidden md:block">
-        <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-200">
-          <div className="mx-auto max-w-[1400px] grid grid-cols-[240px_minmax(0,680px)_300px] gap-8 px-8 py-8">
-            <aside className="border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <main className="min-h-screen bg-background text-foreground transition-colors duration-200">
+          <div className="mx-auto grid max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,680px)] xl:gap-8">
+            <aside className="rounded-2xl border border-border bg-navigation">
               <DesktopSidebar />
             </aside>
-            <section className="min-w-0 max-w-3xl w-full min-h-screen">
+            <section className="mx-auto min-w-0 w-full max-w-[660px]">
               <PublicProfileView
                 profile={profile}
+                viewerUserId={viewer?.user_id ?? null}
                 isDesktop
                 onRelationshipChange={setProfile}
               />
@@ -140,11 +145,15 @@ export default function UserProfileController() {
 
       {/* MOBILE */}
       <div className="block md:hidden">
-        <main className="min-h-dvh bg-white dark:bg-slate-950 text-slate-900 dark:text-white pb-24 px-4 transition-colors duration-200">
-          <PublicProfileView
-            profile={profile}
-            onRelationshipChange={setProfile}
-          />
+        <main className="min-h-dvh overflow-x-hidden bg-background pb-24 text-foreground transition-colors duration-200">
+          <MobileHeader />
+          <div className="mx-auto max-w-xl px-4 pt-2">
+            <PublicProfileView
+              profile={profile}
+              viewerUserId={viewer?.user_id ?? null}
+              onRelationshipChange={setProfile}
+            />
+          </div>
           <MobileBottomNav />
         </main>
       </div>
