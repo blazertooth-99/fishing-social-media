@@ -225,7 +225,7 @@ export default function DesktopExplore({ feed, search }: DesktopExploreProps) {
               <Button
                 type="button"
                 onClick={() => router.push("/post")}
-                className="mt-4 min-h-11 w-full rounded-xl bg-white text-[#123C50] hover:bg-card-section"
+                className="mt-4 min-h-11 w-full rounded-xl bg-card text-foreground hover:bg-text-hover"
               >
                 Create a post
               </Button>

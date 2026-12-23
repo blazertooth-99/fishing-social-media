@@ -95,21 +95,21 @@ function ResultRow({
         <span
           className={
             multiline
-              ? "line-clamp-2 text-xs font-medium leading-5 text-slate-700"
-              : "block truncate text-sm font-semibold text-slate-800"
+              ? "line-clamp-2 text-xs font-medium leading-5 text-foreground"
+              : "block truncate text-sm font-semibold text-foreground"
           }
         >
           {title}
         </span>
 
         {subtitle && (
-          <span className="mt-0.5 block truncate text-xs text-slate-400">
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {subtitle}
           </span>
         )}
 
         {meta && (
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
             {meta}
           </span>
         )}
@@ -118,7 +118,7 @@ function ResultRow({
       {onClick && (
         <ArrowUpRight
           size={15}
-          className="shrink-0 text-slate-300 transition-colors group-hover:text-cyan-500"
+          className="shrink-0 text-muted-foreground transition-colors group-hover:text-link"
         />
       )}
     </>
@@ -129,7 +129,7 @@ function ResultRow({
       <button
         type="button"
         onClick={onClick}
-        className="group flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-white"
+        className="group flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-text-hover"
       >
         {content}
       </button>
@@ -151,7 +151,7 @@ function PersonAvatar({
   name: string;
 }) {
   return (
-    <Avatar className="h-10 w-10 border border-slate-100">
+    <Avatar className="h-10 w-10 border border-border">
       <AvatarImage
         src={getAvatarUrl(avatarMediaId) ?? undefined}
         alt={name}
@@ -172,7 +172,7 @@ function CommunityAvatar({
   name: string;
 }) {
   return (
-    <Avatar className="h-10 w-10 rounded-xl border border-slate-100">
+    <Avatar className="h-10 w-10 rounded-xl border border-border">
       <AvatarImage
         src={getAvatarUrl(avatarMediaId) ?? undefined}
         alt={name}
@@ -197,7 +197,7 @@ function PostThumbnail({ mediaThumbnailId }: { mediaThumbnailId: string | null }
   }
 
   return (
-    <span className="relative block h-10 w-10 overflow-hidden rounded-xl bg-slate-100">
+    <span className="relative block h-10 w-10 overflow-hidden rounded-xl bg-muted">
       <Image
         src={src}
         alt=""
@@ -228,7 +228,7 @@ function SpeciesThumbnail({
   }
 
   return (
-    <span className="relative block h-10 w-10 overflow-hidden rounded-xl bg-slate-100">
+    <span className="relative block h-10 w-10 overflow-hidden rounded-xl bg-muted">
       <Image
         src={src}
         alt={name}
@@ -243,7 +243,7 @@ function SpeciesThumbnail({
 
 function IconBubble({ children }: { children: ReactNode }) {
   return (
-    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
       {children}
     </span>
   );
@@ -273,8 +273,8 @@ function formatEventDate(startsAt: string, endsAt: string | null): string {
 function tabClass(isActive: boolean): string {
   return `shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
     isActive
-      ? "bg-cyan-500 text-white"
-      : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700"
+      ? "bg-primary text-primary-foreground"
+      : "bg-muted text-muted-foreground hover:bg-text-hover hover:text-foreground"
   }`;
 }
 
@@ -550,13 +550,13 @@ export default function ExploreSearchResults({
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-600">
+          <p className="text-xs font-semibold uppercase tracking-wide text-link">
             Search results
           </p>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">
+          <h2 className="mt-1 text-xl font-bold text-foreground">
             &ldquo;{query}&rdquo;
           </h2>
         </div>
@@ -564,7 +564,7 @@ export default function ExploreSearchResults({
         {!isSearching && !error && total > 0 && (
           <Badge
             variant="secondary"
-            className="rounded-full bg-slate-100 text-slate-600"
+            className="rounded-full bg-muted text-muted-foreground"
           >
             {total} result{total === 1 ? "" : "s"}
           </Badge>
@@ -575,16 +575,16 @@ export default function ExploreSearchResults({
         <div className="mt-5 space-y-3">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="flex animate-pulse items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-slate-100" />
+              <div className="h-10 w-10 rounded-xl bg-muted" />
               <div className="flex-1 space-y-2">
-                <div className="h-3 w-2/3 rounded bg-slate-100" />
-                <div className="h-2.5 w-1/2 rounded bg-slate-100" />
+                <div className="h-3 w-2/3 rounded bg-muted" />
+                <div className="h-2.5 w-1/2 rounded bg-muted" />
               </div>
             </div>
           ))}
         </div>
       ) : error ? (
-        <div className="mt-5 rounded-2xl bg-red-50 p-4 text-xs text-red-600">
+        <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive">
           <p>{error}</p>
           <button
             type="button"
@@ -595,12 +595,12 @@ export default function ExploreSearchResults({
           </button>
         </div>
       ) : total === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-slate-200 p-8 text-center">
-          <SearchX size={24} className="mx-auto text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">
+        <div className="mt-5 rounded-2xl border border-dashed border-border p-8 text-center">
+          <SearchX size={24} className="mx-auto text-muted-foreground" />
+          <p className="mt-3 text-sm font-semibold text-foreground">
             No matches for &ldquo;{query}&rdquo;
           </p>
-          <p className="mt-1 text-xs leading-5 text-slate-400">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Try a different keyword, fish species, angler, community, or spot.
           </p>
         </div>
@@ -635,15 +635,15 @@ export default function ExploreSearchResults({
               return (
                 <section
                   key={key}
-                  className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3"
+                  className="rounded-2xl border border-border bg-background/70 p-3"
                 >
                   <div className="mb-1 flex items-center justify-between gap-2 px-1">
                     <div className="flex items-center gap-2">
-                      <Icon size={15} className="text-cyan-600" />
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <Icon size={15} className="text-link" />
+                      <h3 className="text-sm font-bold text-foreground">
                         {label}
                       </h3>
-                      <span className="rounded-full bg-white px-1.5 text-[10px] font-semibold text-slate-400">
+                      <span className="rounded-full border border-border bg-card px-1.5 text-[10px] font-semibold text-muted-foreground">
                         {items.length}
                       </span>
                     </div>
@@ -652,7 +652,7 @@ export default function ExploreSearchResults({
                       <button
                         type="button"
                         onClick={() => setActive(key)}
-                        className="text-[11px] font-semibold text-cyan-600 hover:text-cyan-700"
+                        className="text-[11px] font-semibold text-link hover:underline"
                       >
                         View all
                       </button>

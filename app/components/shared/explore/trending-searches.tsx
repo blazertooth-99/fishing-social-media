@@ -17,10 +17,10 @@ export default function TrendingSearches({
 }: TrendingSearchesProps) {
   if (variant === "mobile") {
     return (
-      <section className="rounded-2xl bg-white p-3 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-3">
         <div className="mb-2 flex items-center gap-2 px-1">
           <Flame size={15} className="text-orange-500" />
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="text-sm font-bold text-foreground">
             Trending searches
           </h2>
         </div>
@@ -31,7 +31,7 @@ export default function TrendingSearches({
               key={item.query}
               type="button"
               onClick={() => onSelect(item.query)}
-              className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-cyan-50 hover:text-cyan-700"
+              className="shrink-0 rounded-full border border-border bg-background px-3 py-1.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-text-hover hover:text-link"
             >
               {item.label}
             </button>
@@ -42,11 +42,11 @@ export default function TrendingSearches({
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-border bg-card p-5">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="font-bold text-slate-900">Trending searches</h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <h2 className="font-bold text-foreground">Trending searches</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
             What anglers are looking for
           </p>
         </div>
@@ -59,24 +59,24 @@ export default function TrendingSearches({
             key={item.query}
             type="button"
             onClick={() => onSelect(item.query)}
-            className="group flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-slate-50"
+            className="group flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-text-hover"
           >
-            <span className="w-4 shrink-0 text-center text-xs font-bold text-slate-300">
+            <span className="w-4 shrink-0 text-center text-xs font-bold text-muted-foreground">
               {index + 1}
             </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-slate-800">
+              <span className="block truncate text-sm font-semibold text-foreground">
                 {item.label}
               </span>
-              <span className="mt-0.5 block truncate text-[11px] text-slate-400">
+              <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                 {item.meta}
               </span>
             </span>
 
             <Search
               size={14}
-              className="shrink-0 text-slate-300 transition-colors group-hover:text-cyan-500"
+              className="shrink-0 text-muted-foreground transition-colors group-hover:text-link"
             />
           </button>
         ))}
