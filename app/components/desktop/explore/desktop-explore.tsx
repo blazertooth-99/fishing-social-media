@@ -49,7 +49,7 @@ export default function DesktopExplore({ feed, search }: DesktopExploreProps) {
       router.push(`/community/${encodeURIComponent(post.community_id)}`);
       return;
     }
-    router.push("/feed");
+    router.push(`/post/${encodeURIComponent(post.id)}`);
   }
 
   const showTypingHint = search.query.trim().length > 0 && !search.isActive;

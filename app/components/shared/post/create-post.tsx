@@ -51,6 +51,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
   const prefs = usePreferences();
 
   const [expanded, setExpanded] = useState(false);
+  const [showLocation, setShowLocation] = useState(false);
   const [content, setContent] = useState("");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const photosRef = useRef<PendingPhoto[]>([]);
@@ -127,11 +128,15 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
     }
     const latResult = parseCoordinate(latitude, "latitude");
     if (!latResult.ok) {
+      setExpanded(true);
+      setShowLocation(true);
       setErrors([latResult.error]);
       return;
     }
     const lngResult = parseCoordinate(longitude, "longitude");
     if (!lngResult.ok) {
+      setExpanded(true);
+      setShowLocation(true);
       setErrors([lngResult.error]);
       return;
     }
@@ -193,6 +198,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
       setLocationName("");
       setLatitude("");
       setLongitude("");
+      setShowLocation(false);
       setExpanded(false);
 
       onPostCreated?.(fresh);
@@ -211,7 +217,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
         <div className="flex gap-3">
           <Avatar className="h-10 w-10 shrink-0 border border-border">
             {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
-            <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
+            <AvatarFallback className="bg-card-section text-xs font-bold text-secondary-foreground">
               {initials(displayName)}
             </AvatarFallback>
           </Avatar>
@@ -281,53 +287,60 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Input
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-                placeholder="Spot name (e.g. Muara Citarum)"
-                maxLength={255}
-                className="h-10 rounded-xl border-border bg-background text-sm text-foreground"
-              />
-              <Input
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-                placeholder="Latitude* (-6.2088)"
-                inputMode="decimal"
-                className="h-10 rounded-xl border-border bg-background text-sm text-foreground"
-              />
-              <Input
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-                placeholder="Longitude* (106.8456)"
-                inputMode="decimal"
-                className="h-10 rounded-xl border-border bg-background text-sm text-foreground"
-              />
-            </div>
+            {showLocation && (
+              <div className="space-y-2 rounded-xl border border-border bg-background/60 p-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <Input
+                    value={locationName}
+                    onChange={(e) => setLocationName(e.target.value)}
+                    placeholder="Spot name (e.g. Muara Citarum)"
+                    maxLength={255}
+                    className="h-10 rounded-xl border-border bg-background text-sm text-foreground placeholder:text-muted-foreground"
+                  />
+                  <Input
+                    value={latitude}
+                    onChange={(e) => setLatitude(e.target.value)}
+                    placeholder="Latitude* (-6.2088)"
+                    inputMode="decimal"
+                    className="h-10 rounded-xl border-border bg-background text-sm text-foreground placeholder:text-muted-foreground"
+                  />
+                  <Input
+                    value={longitude}
+                    onChange={(e) => setLongitude(e.target.value)}
+                    placeholder="Longitude* (106.8456)"
+                    inputMode="decimal"
+                    className="h-10 rounded-xl border-border bg-background text-sm text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                Location privacy
-                <select
-                  value={locationPrivacy}
-                  onChange={(e) =>
-                    setLocationPrivacyOverride(e.target.value as LocationPrivacy)
-                  }
-                  className="h-10 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                >
-                  <option value="APPROXIMATE">Approximate (default)</option>
-                  <option value="EXACT">Exact</option>
-                  <option value="PRIVATE">Private</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  Location privacy
+                  <select
+                    value={locationPrivacy}
+                    onChange={(e) =>
+                      setLocationPrivacyOverride(
+                        e.target.value as LocationPrivacy,
+                      )
+                    }
+                    className="h-10 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
+                  >
+                    <option value="APPROXIMATE">Approximate (default)</option>
+                    <option value="EXACT">Exact</option>
+                    <option value="PRIVATE">Private</option>
+                  </select>
+                </label>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                 Post privacy
                 <select
                   value={privacy}
                   onChange={(e) =>
                     setPrivacyOverride(e.target.value as PostPrivacy)
                   }
-                  className="h-10 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
+                  className="h-9 rounded-xl border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
                 >
                   <option value="PUBLIC">Public</option>
                   <option value="FOLLOWERS_ONLY">Followers only</option>
@@ -371,8 +384,20 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setExpanded(true)}
-            className="min-h-10 gap-2 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
+            aria-expanded={showLocation}
+            onClick={() => {
+              if (!expanded) {
+                setExpanded(true);
+                setShowLocation(true);
+              } else {
+                setShowLocation((prev) => !prev);
+              }
+            }}
+            className={`min-h-10 gap-2 rounded-xl ${
+              showLocation
+                ? "bg-card-section text-link hover:bg-card-section"
+                : "text-muted-foreground hover:bg-text-hover hover:text-foreground"
+            }`}
           >
             <MapPin size={17} />
             Location
@@ -385,9 +410,10 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
               size="sm"
               onClick={() => {
                 setExpanded(false);
+                setShowLocation(false);
                 setErrors([]);
               }}
-              className="min-h-10 rounded-xl text-muted-foreground"
+              className="min-h-10 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
             >
               Cancel
             </Button>

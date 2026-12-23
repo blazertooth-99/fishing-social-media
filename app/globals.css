@@ -110,11 +110,11 @@
 .dark {
   /* Dark Theme — Harmonized Deep Ocean Slate */
   --background: #09141A;
-  --foreground: #EAF3F1;
+  --foreground: #F1F5F9;
   --card: #0F1F27;
-  --card-foreground: #EAF3F1;
+  --card-foreground: #F1F5F9;
   --popover: #0F1F27;
-  --popover-foreground: #EAF3F1;
+  --popover-foreground: #F1F5F9;
   --primary: #16708C;
   --primary-foreground: #FFFFFF;
   --primary-hover: #1D88A9;
@@ -126,30 +126,30 @@
 
   /* Navigation state colors */
   --tactive: #5CC4E0;
-  --tinactive: #8FA8AD;
+  --tinactive: #94A3B8;
   --thover: #8AD7EC;
 
   --secondary: #142B36;
-  --secondary-foreground: #EAF3F1;
+  --secondary-foreground: #F1F5F9;
   --muted: #152832;
-  --muted-foreground: #93AEB3;
+  --muted-foreground: #94A3B8;
   --accent: #142B36;
-  --accent-foreground: #EAF3F1;
-  --destructive: #E05656;
+  --accent-foreground: #F1F5F9;
+  --destructive: #F87171;
   --border: #1E3540;
   --input: #1E3540;
   --ring: #5CC4E0;
   --chart-1: #5CC4E0;
   --chart-2: #34B892;
   --chart-3: #16708C;
-  --chart-4: #93AEB3;
+  --chart-4: #94A3B8;
   --chart-5: #1D88A9;
   --sidebar: #0D1B22;
-  --sidebar-foreground: #EAF3F1;
+  --sidebar-foreground: #F1F5F9;
   --sidebar-primary: #16708C;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #142B36;
-  --sidebar-accent-foreground: #EAF3F1;
+  --sidebar-accent-foreground: #F1F5F9;
   --sidebar-border: #1E3540;
   --sidebar-ring: #5CC4E0;
 }

@@ -108,19 +108,19 @@ export default function EditPostDialog({
             onChange={(e) => setContent(e.target.value)}
             maxLength={1000}
             rows={4}
-            placeholder="Write a caption…"
-            className="resize-none rounded-2xl text-sm"
+            placeholder="Write a caption..."
+            className="resize-none rounded-2xl border-border bg-background text-sm text-foreground placeholder:text-muted-foreground"
           />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               {content.trim().length}/1000
             </p>
-            <label className="flex items-center gap-2 text-xs text-slate-500">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
               Privacy
               <select
                 value={privacy}
                 onChange={(e) => setPrivacy(e.target.value as PostPrivacy)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
               >
                 <option value="PUBLIC">Public</option>
                 <option value="FOLLOWERS_ONLY">Followers only</option>
@@ -130,7 +130,7 @@ export default function EditPostDialog({
           </div>
 
           {errors.length > 0 && (
-            <div className="space-y-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+            <div className="space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
               {errors.map((line, i) => (
                 <p key={i}>{line}</p>
               ))}
@@ -150,7 +150,7 @@ export default function EditPostDialog({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+              className="gap-2 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
             >
               {saving && <Loader2 size={15} className="animate-spin" />}
               Save changes

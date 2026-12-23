@@ -110,7 +110,7 @@ export default function DesktopFishingPost({
           >
             <Avatar className="h-10 w-10 border border-border">
               {avatarUrl && <AvatarImage src={avatarUrl} alt={authorName} />}
-              <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
+              <AvatarFallback className="bg-card-section text-xs font-bold text-secondary-foreground">
                 {initials(authorName)}
               </AvatarFallback>
             </Avatar>
@@ -189,7 +189,10 @@ export default function DesktopFishingPost({
       </div>
 
       {/* CONTENT */}
-      <div className="px-5 pb-3">
+      <Link
+        href={`/post/${encodeURIComponent(post.id)}`}
+        className="block px-5 pb-3 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">
           {post.content}
         </p>
@@ -213,11 +216,14 @@ export default function DesktopFishingPost({
             {post.location ? ` · ${post.location.privacy}` : ""}
           </Badge>
         </div>
-      </div>
+      </Link>
 
       {/* IMAGE */}
       {cover && (
-        <div className="px-5 pb-2">
+        <Link
+          href={`/post/${encodeURIComponent(post.id)}`}
+          className="block px-5 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted">
             <Image
               src={cover}
@@ -225,11 +231,11 @@ export default function DesktopFishingPost({
               fill
               loading="eager"
               sizes="(max-width: 1280px) 60vw, 640px"
-              className="object-cover"
+              className="object-cover transition-transform duration-200 hover:scale-[1.01]"
               unoptimized
             />
           </div>
-        </div>
+        </Link>
       )}
 
       {/* ACTION */}

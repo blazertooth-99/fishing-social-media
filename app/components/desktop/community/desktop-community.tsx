@@ -156,7 +156,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                         e.target.value as CommunityVisibilityFilter,
                       )
                     }
-                    className="min-h-11 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-11 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="ALL">All visibility</option>
                     <option value="PUBLIC">Public only</option>
@@ -172,7 +172,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     onChange={(e) =>
                       hub.setSortBy(e.target.value as CommunitySortOption)
                     }
-                    className="min-h-11 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-11 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="popular">Sort: Most members</option>
                     <option value="newest">Sort: Newest</option>

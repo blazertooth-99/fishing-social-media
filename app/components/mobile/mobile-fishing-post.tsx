@@ -108,7 +108,7 @@ export default function MobileFishingPost({
           >
             <Avatar className="h-9 w-9 border border-border">
               {avatarUrl && <AvatarImage src={avatarUrl} alt={authorName} />}
-              <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
+              <AvatarFallback className="bg-card-section text-xs font-bold text-secondary-foreground">
                 {initials(authorName)}
               </AvatarFallback>
             </Avatar>
@@ -183,15 +183,21 @@ export default function MobileFishingPost({
       </div>
 
       {/* CAPTION */}
-      <div className="px-3.5 pb-2.5">
+      <Link
+        href={`/post/${encodeURIComponent(post.id)}`}
+        className="block px-3.5 pb-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
           {post.content}
         </p>
-      </div>
+      </Link>
 
       {/* IMAGE */}
       {cover && (
-        <div className="px-2.5 pb-1">
+        <Link
+          href={`/post/${encodeURIComponent(post.id)}`}
+          className="block px-2.5 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted">
             <Image
               src={cover}
@@ -202,7 +208,7 @@ export default function MobileFishingPost({
               unoptimized
             />
           </div>
-        </div>
+        </Link>
       )}
 
       {/* ACTION */}

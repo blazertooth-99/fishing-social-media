@@ -114,10 +114,13 @@ export default function NotificationDeepLink({
           highlight: shouldHighlight,
           at: Date.now(),
         });
-        const params = new URLSearchParams({ post: target });
+        const params = new URLSearchParams();
         if (commentToOpen) params.set("comment", commentToOpen);
         if (shouldHighlight) params.set("highlight", "1");
-        router.replace(`/feed?${params.toString()}`);
+        const query = params.toString();
+        router.replace(
+          `/post/${encodeURIComponent(target)}${query ? `?${query}` : ""}`,
+        );
         return;
       }
       setError("This notification does not link to a post.");

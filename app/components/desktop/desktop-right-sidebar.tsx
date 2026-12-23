@@ -96,7 +96,7 @@ export default function RightSidebar() {
       openHashtag(tag);
       return;
     }
-    router.push(`/feed?post=${encodeURIComponent(post.id)}`);
+    router.push(`/post/${encodeURIComponent(post.id)}`);
   }
 
   return (
@@ -247,8 +247,8 @@ export default function RightSidebar() {
         {loading ? (
           <ListSkeleton rows={3} />
         ) : errors.spots ? (
-          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {errors.spots}
+          <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+            No recommended spots available in this area right now
           </p>
         ) : recommendedSpots.length === 0 ? (
           <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
@@ -335,7 +335,7 @@ export default function RightSidebar() {
                       {avatarUrl && (
                         <AvatarImage src={avatarUrl} alt={angler.displayName} />
                       )}
-                      <AvatarFallback className="bg-card-section text-[10px] font-bold text-primary">
+                      <AvatarFallback className="bg-card-section text-[10px] font-bold text-secondary-foreground">
                         {initials(angler.displayName)}
                       </AvatarFallback>
                     </Avatar>
