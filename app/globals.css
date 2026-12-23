@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Fishman palette semantic tokens */
+  --color-primary-hover: var(--primary-hover);
+  --color-link: var(--link);
+  --color-navigation: var(--navigation);
+  --color-card-section: var(--card-section);
+  --color-icon: var(--icon);
+  --color-text-hover: var(--text-hover);
+  --color-thover: var(--thover);
+  --color-tactive: var(--tactive);
+  --color-tinactive: var(--tinactive);
+}
+
+:root {
+  /* Light Theme — User Reference Palette */
+  --background: #F5F9F7;
+  --foreground: #172B2A;
+  --card: #FFFFFF;
+  --card-foreground: #172B2A;
+  --popover: #FFFFFF;
+  --popover-foreground: #172B2A;
+  --primary: #123C50;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #0B2937;
+  --link: #16708C;
+  --navigation: #FFFFFF;
+  --card-section: #E5F9FF;
+  --icon: #168A68;
+  --text-hover: #E8F4F8;
+
+  /* Navigation state colors */
+  --tactive: #123C50;
+  --tinactive: #556D6E;
+  --thover: #16708C;
+
+  --secondary: #E8F4F8;
+  --secondary-foreground: #123C50;
+  --muted: #EAF2EF;
+  --muted-foreground: #4E6667;
+  --accent: #E5F9FF;
+  --accent-foreground: #172B2A;
+  --destructive: #C93A3A;
+  --border: #D6E2E7;
+  --input: #D6E2E7;
+  --ring: #16708C;
+  --chart-1: #123C50;
+  --chart-2: #16708C;
+  --chart-3: #168A68;
+  --chart-4: #4E6667;
+  --chart-5: #0B2937;
+  --radius: 0.625rem;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #172B2A;
+  --sidebar-primary: #123C50;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E5F9FF;
+  --sidebar-accent-foreground: #172B2A;
+  --sidebar-border: #D6E2E7;
+  --sidebar-ring: #16708C;
+}
+
+.dark {
+  /* Dark Theme — Harmonized Deep Ocean Slate */
+  --background: #09141A;
+  --foreground: #F1F5F9;
+  --card: #0F1F27;
+  --card-foreground: #F1F5F9;
+  --popover: #0F1F27;
+  --popover-foreground: #F1F5F9;
+  --primary: #16708C;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #1D88A9;
+  --link: #5CC4E0;
+  --navigation: #0D1B22;
+  --card-section: #142B36;
+  --icon: #34B892;
+  --text-hover: #16303D;
+
+  /* Navigation state colors */
+  --tactive: #5CC4E0;
+  --tinactive: #94A3B8;
+  --thover: #8AD7EC;
+
+  --secondary: #142B36;
+  --secondary-foreground: #F1F5F9;
+  --muted: #152832;
+  --muted-foreground: #94A3B8;
+  --accent: #142B36;
+  --accent-foreground: #F1F5F9;
+  --destructive: #F87171;
+  --border: #1E3540;
+  --input: #1E3540;
+  --ring: #5CC4E0;
+  --chart-1: #5CC4E0;
+  --chart-2: #34B892;
+  --chart-3: #16708C;
+  --chart-4: #94A3B8;
+  --chart-5: #1D88A9;
+  --sidebar: #0D1B22;
+  --sidebar-foreground: #F1F5F9;
+  --sidebar-primary: #16708C;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #142B36;
+  --sidebar-accent-foreground: #F1F5F9;
+  --sidebar-border: #1E3540;
+  --sidebar-ring: #5CC4E0;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--card-section);
+    color: var(--foreground);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-4 py-2 font-medium transition-colors duration-200;
+  }
+
+  .link {
+    @apply text-link hover:underline transition-colors duration-200;
+  }
+
+  .card {
+    @apply bg-card border border-border rounded-xl;
+  }
+
+  .card-section {
+    @apply bg-card-section rounded-lg;
+  }
+
+  .navigation {
+    @apply bg-navigation border-b border-border;
+  }
+}
