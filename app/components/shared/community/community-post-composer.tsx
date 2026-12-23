@@ -233,12 +233,12 @@ export default function CommunityPostComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-4"
+      className="rounded-2xl border border-border bg-card p-4"
     >
       <div className="flex items-start gap-3">
-        <Avatar className="mt-0.5 h-10 w-10 shrink-0 border border-slate-200">
+        <Avatar className="mt-0.5 h-10 w-10 shrink-0 border border-border">
           {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
-          <AvatarFallback className="bg-[#E5F9FF] text-xs font-bold text-[#123C50]">
+          <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
             {initials(displayName)}
           </AvatarFallback>
         </Avatar>
@@ -246,7 +246,7 @@ export default function CommunityPostComposer({
         <div className="min-w-0 flex-1">
           <label
             htmlFor="community-post-content"
-            className="mb-1.5 block text-xs font-semibold text-slate-800"
+            className="mb-1.5 block text-xs font-semibold text-foreground"
           >
             Post in {communityName}
           </label>
@@ -258,7 +258,7 @@ export default function CommunityPostComposer({
             maxLength={1000}
             rows={3}
             disabled={posting}
-            className="resize-none rounded-xl border-[#6E8296] bg-slate-50/70 text-sm text-slate-900 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#123C50]"
+            className="resize-none rounded-xl border-border bg-background text-sm text-foreground focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </div>
@@ -278,7 +278,7 @@ export default function CommunityPostComposer({
           {photos.map((photo, index) => (
             <div
               key={`${photo.previewUrl}-${index}`}
-              className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+              className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
             >
               <Image
                 src={photo.previewUrl}
@@ -303,9 +303,9 @@ export default function CommunityPostComposer({
       )}
 
       {showLocation && (
-        <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="mt-3 space-y-3 rounded-xl border border-border bg-background p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-800">
+            <span className="text-xs font-semibold text-foreground">
               Optional spot location
             </span>
             <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export default function CommunityPostComposer({
                 variant="outline"
                 onClick={handleUseCurrentGps}
                 disabled={posting || locating}
-                className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                className="min-h-11 gap-1.5 rounded-xl border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-text-hover"
               >
                 {locating ? (
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -328,7 +328,7 @@ export default function CommunityPostComposer({
                 variant="ghost"
                 onClick={clearLocation}
                 disabled={posting}
-                className="min-h-11 rounded-xl px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200/70"
+                className="min-h-11 rounded-xl px-2.5 text-xs font-semibold text-muted-foreground hover:bg-text-hover hover:text-foreground"
               >
                 Remove
               </Button>
@@ -339,7 +339,7 @@ export default function CommunityPostComposer({
             <div>
               <label
                 htmlFor="comm-post-loc-name"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1 block text-xs font-medium text-muted-foreground"
               >
                 Spot label
               </label>
@@ -350,14 +350,14 @@ export default function CommunityPostComposer({
                 placeholder="e.g. Waduk Jatiluhur"
                 maxLength={255}
                 disabled={posting}
-                className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900"
+                className="min-h-11 rounded-xl border-border bg-card text-sm text-foreground"
               />
             </div>
 
             <div>
               <label
                 htmlFor="comm-post-loc-privacy"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1 block text-xs font-medium text-muted-foreground"
               >
                 Location privacy
               </label>
@@ -368,7 +368,7 @@ export default function CommunityPostComposer({
                   setLocationPrivacy(e.target.value as LocationPrivacy)
                 }
                 disabled={posting}
-                className="min-h-11 w-full rounded-xl border border-[#6E8296] bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                className="min-h-11 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="APPROXIMATE">Approximate (2 km grid)</option>
                 <option value="EXACT">Exact coordinates</option>
@@ -379,7 +379,7 @@ export default function CommunityPostComposer({
             <div>
               <label
                 htmlFor="comm-post-lat"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1 block text-xs font-medium text-muted-foreground"
               >
                 Latitude
               </label>
@@ -390,14 +390,14 @@ export default function CommunityPostComposer({
                 placeholder="-6.2088"
                 inputMode="decimal"
                 disabled={posting}
-                className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900"
+                className="min-h-11 rounded-xl border-border bg-card text-sm text-foreground"
               />
             </div>
 
             <div>
               <label
                 htmlFor="comm-post-lng"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1 block text-xs font-medium text-muted-foreground"
               >
                 Longitude
               </label>
@@ -408,7 +408,7 @@ export default function CommunityPostComposer({
                 placeholder="106.8456"
                 inputMode="decimal"
                 disabled={posting}
-                className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900"
+                className="min-h-11 rounded-xl border-border bg-card text-sm text-foreground"
               />
             </div>
           </div>
@@ -427,7 +427,7 @@ export default function CommunityPostComposer({
       {errors.length > 0 && (
         <div
           role="alert"
-          className="mt-3 space-y-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
         >
           {errors.map((line, i) => (
             <p key={i}>{line}</p>
@@ -435,14 +435,14 @@ export default function CommunityPostComposer({
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="ghost"
             onClick={() => fileRef.current?.click()}
             disabled={posting || photos.length >= MAX_PHOTOS}
-            className="min-h-11 gap-1.5 rounded-xl border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="min-h-11 gap-1.5 rounded-xl border border-border px-3 text-xs font-semibold text-foreground hover:bg-text-hover"
           >
             <ImagePlus size={16} aria-hidden="true" />
             Photo{photos.length > 0 ? ` (${photos.length})` : ""}
@@ -456,8 +456,8 @@ export default function CommunityPostComposer({
             aria-expanded={showLocation}
             className={`min-h-11 gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
               showLocation
-                ? "border-[#16708C] bg-[#E5F9FF] text-[#123C50]"
-                : "border-slate-300 text-slate-700 hover:bg-slate-100"
+                ? "border-link bg-card-section text-primary"
+                : "border-border text-foreground hover:bg-text-hover"
             }`}
           >
             <MapPin size={16} aria-hidden="true" />
@@ -466,13 +466,13 @@ export default function CommunityPostComposer({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-600">
+          <span className="text-xs text-muted-foreground">
             {content.trim().length}/1000
           </span>
           <Button
             type="submit"
             disabled={posting || content.trim().length === 0}
-            className="min-h-11 gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-white hover:bg-[#1a526d] disabled:opacity-60"
+            className="min-h-11 gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
           >
             {posting ? (
               <>

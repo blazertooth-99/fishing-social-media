@@ -130,15 +130,15 @@ export default function NotificationDeepLink({
   }, [id, postId, commentId, highlight, router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+      <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-sm">
         {error ? (
           <>
-            <p className="text-sm text-slate-600">{error}</p>
+            <p className="text-sm text-muted-foreground">{error}</p>
             <button
               type="button"
               onClick={() => router.push("/notifications")}
-              className="mt-4 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="mt-4 min-h-11 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
             >
               View notifications
             </button>
@@ -147,9 +147,9 @@ export default function NotificationDeepLink({
           <>
             <Loader2
               size={22}
-              className="mx-auto animate-spin text-emerald-600"
+              className="mx-auto animate-spin text-link"
             />
-            <p className="mt-3 text-sm font-medium text-slate-700">
+            <p className="mt-3 text-sm font-medium text-foreground">
               Opening post…
             </p>
           </>

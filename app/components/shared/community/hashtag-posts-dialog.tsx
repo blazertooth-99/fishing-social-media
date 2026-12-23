@@ -95,14 +95,14 @@ export default function HashtagPostsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] overflow-hidden rounded-2xl border border-slate-300 bg-white p-0 sm:max-w-lg">
+      <DialogContent className="max-h-[88dvh] overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground sm:max-w-lg">
         <div className="flex max-h-[88dvh] flex-col">
-          <DialogHeader className="border-b border-slate-200 px-5 py-4 pr-12">
-            <DialogTitle className="flex items-center gap-1.5 text-base font-bold text-slate-900">
-              <Hash size={17} className="text-[#16708C]" aria-hidden="true" />
+          <DialogHeader className="border-b border-border px-5 py-4 pr-12">
+            <DialogTitle className="flex items-center gap-1.5 text-base font-bold text-foreground">
+              <Hash size={17} className="text-link" aria-hidden="true" />
               {cleanTag}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600">
+            <DialogDescription className="text-xs text-muted-foreground">
               Posts tagged with #{cleanTag} across FishConnect.
             </DialogDescription>
           </DialogHeader>
@@ -110,44 +110,44 @@ export default function HashtagPostsDialog({
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
             {loading ? (
               <div className="space-y-3" role="status" aria-live="polite">
-                <p className="text-xs font-medium text-slate-600">
+                <p className="text-xs font-medium text-muted-foreground">
                   Loading posts for #{cleanTag}...
                 </p>
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="animate-pulse rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                    className="animate-pulse rounded-xl border border-border bg-background p-3.5"
                   >
-                    <div className="h-3.5 w-1/3 rounded bg-slate-200" />
-                    <div className="mt-2 h-3 w-full rounded bg-slate-200" />
+                    <div className="h-3.5 w-1/3 rounded bg-muted" />
+                    <div className="mt-2 h-3 w-full rounded bg-muted" />
                   </div>
                 ))}
               </div>
             ) : error ? (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-4 text-center"
+                className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-center"
               >
-                <p className="text-xs font-semibold text-red-800">{error}</p>
-                <p className="mt-1 text-xs text-red-700">
+                <p className="text-xs font-semibold text-destructive">{error}</p>
+                <p className="mt-1 text-xs text-destructive/90">
                   Check your connection and retry loading #{cleanTag}.
                 </p>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setReloadNonce((n) => n + 1)}
-                  className="mt-3 min-h-11 gap-1.5 rounded-xl border-red-300 bg-white text-xs text-red-800 hover:bg-red-100"
+                  className="mt-3 min-h-11 gap-1.5 rounded-xl border-destructive/40 bg-card text-xs text-destructive hover:bg-destructive/10"
                 >
                   <RefreshCw size={14} aria-hidden="true" />
                   Retry
                 </Button>
               </div>
             ) : posts.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center">
-                <p className="text-sm font-semibold text-slate-800">
+              <div className="rounded-xl border border-border bg-background p-6 text-center">
+                <p className="text-sm font-semibold text-foreground">
                   No posts use #{cleanTag} yet
                 </p>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Mention #{cleanTag} in a community post to start the topic.
                 </p>
               </div>
@@ -165,42 +165,42 @@ export default function HashtagPostsDialog({
                 return (
                   <article
                     key={post.id}
-                    className="rounded-xl border border-slate-200 bg-white p-3.5"
+                    className="rounded-xl border border-border bg-background p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/users/${encodeURIComponent(post.author.username)}`}
                         onClick={() => onOpenChange(false)}
-                        className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                        className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Avatar className="h-9 w-9 shrink-0 border border-slate-200">
+                        <Avatar className="h-9 w-9 shrink-0 border border-border">
                           {avatarSrc && (
                             <AvatarImage src={avatarSrc} alt={authorName} />
                           )}
-                          <AvatarFallback className="bg-[#E5F9FF] text-xs font-bold text-[#123C50]">
+                          <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
                             {initials(authorName)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-slate-900">
+                          <p className="truncate text-xs font-semibold text-foreground">
                             {authorName}
                           </p>
-                          <p className="truncate text-xs text-slate-600">
+                          <p className="truncate text-xs text-muted-foreground">
                             @{post.author.username}
                           </p>
                         </div>
                       </Link>
-                      <span className="shrink-0 text-xs text-slate-600">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {formatRelativeTime(post.created_at)}
                       </span>
                     </div>
 
                     <div className="mt-2.5 flex items-start gap-3">
-                      <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-800">
+                      <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-xs leading-5 text-foreground/90">
                         {post.content_snippet}
                       </p>
                       {thumbSrc && (
-                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                           <Image
                             src={thumbSrc}
                             alt={`Thumbnail by ${authorName}`}
@@ -217,7 +217,7 @@ export default function HashtagPostsDialog({
                       <Link
                         href={`/feed?post=${encodeURIComponent(post.id)}`}
                         onClick={() => onOpenChange(false)}
-                        className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-[#16708C] hover:bg-slate-100"
+                        className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-link hover:bg-text-hover"
                       >
                         Open in feed
                       </Link>

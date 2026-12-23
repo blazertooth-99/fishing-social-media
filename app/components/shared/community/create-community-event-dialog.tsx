@@ -140,12 +140,12 @@ export default function CreateCommunityEventDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-300 bg-white sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border border-border bg-card text-foreground sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-slate-900">
+          <DialogTitle className="text-lg font-bold text-foreground">
             Schedule community event
           </DialogTitle>
-          <DialogDescription className="text-sm text-slate-600">
+          <DialogDescription className="text-sm text-muted-foreground">
             Announce a fishing trip, meetup, or tournament for {communityName}.
           </DialogDescription>
         </DialogHeader>
@@ -154,7 +154,7 @@ export default function CreateCommunityEventDialog({
           <div className="space-y-1.5">
             <label
               htmlFor="event-title"
-              className="block text-xs font-semibold text-slate-800"
+              className="block text-xs font-semibold text-foreground"
             >
               Event title *
             </label>
@@ -166,7 +166,7 @@ export default function CreateCommunityEventDialog({
               maxLength={160}
               required
               disabled={submitting}
-              className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="min-h-11 rounded-xl border-border bg-background text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
@@ -174,7 +174,7 @@ export default function CreateCommunityEventDialog({
             <div className="space-y-1.5">
               <label
                 htmlFor="event-starts-at"
-                className="block text-xs font-semibold text-slate-800"
+                className="block text-xs font-semibold text-foreground"
               >
                 Starts at *
               </label>
@@ -185,14 +185,14 @@ export default function CreateCommunityEventDialog({
                 onChange={(e) => setStartsAt(e.target.value)}
                 required
                 disabled={submitting}
-                className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                className="min-h-11 rounded-xl border-border bg-background text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="event-ends-at"
-                className="block text-xs font-semibold text-slate-800"
+                className="block text-xs font-semibold text-foreground"
               >
                 Ends at (optional)
               </label>
@@ -202,7 +202,7 @@ export default function CreateCommunityEventDialog({
                 value={endsAt}
                 onChange={(e) => setEndsAt(e.target.value)}
                 disabled={submitting}
-                className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                className="min-h-11 rounded-xl border-border bg-background text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
           </div>
@@ -210,7 +210,7 @@ export default function CreateCommunityEventDialog({
           <div className="space-y-1.5">
             <label
               htmlFor="event-location"
-              className="block text-xs font-semibold text-slate-800"
+              className="block text-xs font-semibold text-foreground"
             >
               Location name (optional)
             </label>
@@ -221,14 +221,14 @@ export default function CreateCommunityEventDialog({
               placeholder="e.g. Dermaga Muara Baru"
               maxLength={255}
               disabled={submitting}
-              className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="min-h-11 rounded-xl border-border bg-background text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="event-registration-url"
-              className="block text-xs font-semibold text-slate-800"
+              className="block text-xs font-semibold text-foreground"
             >
               External registration link (optional)
             </label>
@@ -239,7 +239,7 @@ export default function CreateCommunityEventDialog({
               onChange={(e) => setRegistrationUrl(e.target.value)}
               placeholder="https://events.example.com/register"
               disabled={submitting}
-              className="min-h-11 rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="min-h-11 rounded-xl border-border bg-background text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
@@ -247,11 +247,11 @@ export default function CreateCommunityEventDialog({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="event-description"
-                className="block text-xs font-semibold text-slate-800"
+                className="block text-xs font-semibold text-foreground"
               >
                 Details (optional)
               </label>
-              <span className="text-xs text-slate-600">
+              <span className="text-xs text-muted-foreground">
                 {description.trim().length}/1000
               </span>
             </div>
@@ -263,14 +263,14 @@ export default function CreateCommunityEventDialog({
               maxLength={1000}
               rows={3}
               disabled={submitting}
-              className="resize-none rounded-xl border-[#6E8296] bg-white text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="resize-none rounded-xl border-border bg-background text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
           {errors.length > 0 && (
             <div
               role="alert"
-              className="space-y-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+              className="space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
             >
               {errors.map((line, i) => (
                 <p key={i}>{line}</p>
@@ -284,14 +284,14 @@ export default function CreateCommunityEventDialog({
               variant="outline"
               onClick={() => handleOpenChange(false)}
               disabled={submitting}
-              className="min-h-11 rounded-xl border-[#6E8296] text-slate-800 hover:bg-slate-100"
+              className="min-h-11 rounded-xl border-border text-foreground hover:bg-text-hover"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={submitting || title.trim().length < 3 || !startsAt}
-              className="min-h-11 gap-2 rounded-xl bg-primary px-5 text-white hover:bg-[#1a526d] disabled:opacity-60"
+              className="min-h-11 gap-2 rounded-xl bg-primary px-5 text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
             >
               {submitting ? (
                 <>

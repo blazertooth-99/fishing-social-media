@@ -48,41 +48,32 @@ export function describeNotificationEvent(eventType: string): string {
 
 function NotificationIcon({ eventType }: { eventType: string }) {
   const normalized = eventType.toUpperCase();
-  const className = "text-white";
   const size = 18;
-  if (normalized === "LIKE")
-    return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-red-500">
-        <Heart size={size} className={className} />
-      </span>
-    );
-  if (normalized === "COMMENT")
-    return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-blue-500">
-        <MessageCircle size={size} className={className} />
-      </span>
-    );
-  if (normalized === "FOLLOW")
-    return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500">
-        <UserPlus size={size} className={className} />
-      </span>
-    );
-  if (normalized === "MENTION")
-    return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-purple-500">
-        <AtSign size={size} className={className} />
-      </span>
-    );
-  if (normalized.startsWith("EVENT"))
-    return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500">
-        <CalendarDays size={size} className={className} />
-      </span>
-    );
+  const iconClass =
+    normalized === "LIKE"
+      ? "bg-destructive/15 text-destructive"
+      : normalized.startsWith("EVENT")
+        ? "bg-amber-500/15 text-amber-500"
+        : "bg-card-section text-icon";
+
+  const Icon =
+    normalized === "LIKE"
+      ? Heart
+      : normalized === "COMMENT"
+        ? MessageCircle
+        : normalized === "FOLLOW"
+          ? UserPlus
+          : normalized === "MENTION"
+            ? AtSign
+            : normalized.startsWith("EVENT")
+              ? CalendarDays
+              : Bell;
+
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-500">
-      <Bell size={size} className={className} />
+    <span
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconClass}`}
+    >
+      <Icon size={size} />
     </span>
   );
 }
@@ -126,7 +117,6 @@ export function NotificationRow({
       router.push(getNotificationHref(notification));
       return;
     }
-    // Other events (e.g. FOLLOW) still deep-link to the actor's profile.
     if (actorUsername) {
       router.push(`/users/${encodeURIComponent(actorUsername)}`);
     }
@@ -138,17 +128,17 @@ export function NotificationRow({
       onClick={handleClick}
       title={
         actorUsername
-          ? `Lihat profil @${actorUsername}`
+          ? `View @${actorUsername}'s profile`
           : describeNotificationEvent(notification.event_type)
       }
-      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
+      className={`flex min-h-16 w-full items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
         unread
-          ? "border-cyan-100 bg-cyan-50/60 hover:bg-cyan-50"
-          : "border-slate-100 bg-white hover:bg-slate-50"
+          ? "border-link/40 bg-card-section/60 hover:bg-card-section"
+          : "border-border bg-card hover:bg-text-hover"
       }`}
     >
       {notification.actor ? (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-500 text-xs font-bold text-white">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
           {actorInitials(actorName)}
         </span>
       ) : (
@@ -156,28 +146,28 @@ export function NotificationRow({
       )}
 
       <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-6 text-slate-700">
-          <span className="font-semibold text-slate-900">{actorName}</span>{" "}
+        <span className="block text-sm leading-6 text-muted-foreground">
+          <span className="font-semibold text-foreground">{actorName}</span>{" "}
           {describeNotificationEvent(notification.event_type)}
-          <span className="ml-1.5 whitespace-nowrap text-xs text-slate-400">
+          <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">
             {formatRelativeTime(notification.created_at)}
           </span>
         </span>
-        <span className="mt-0.5 block text-[11px] uppercase tracking-wide text-slate-400">
+        <span className="mt-0.5 block text-[11px] uppercase tracking-wide text-muted-foreground">
           {notification.event_type} · {notification.entity_type}
         </span>
       </span>
 
       {unread && (
         <span
-          className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-500"
+          className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-link"
           aria-label="Unread"
         />
       )}
       {actorUsername && (
         <ChevronRight
           size={16}
-          className="mt-1.5 shrink-0 text-slate-300"
+          className="mt-1.5 shrink-0 text-muted-foreground"
           aria-hidden
         />
       )}

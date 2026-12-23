@@ -111,9 +111,9 @@ export default function DesktopCommunityDetail({
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto grid max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,1fr)_310px] xl:gap-8">
-        <aside className="rounded-2xl border border-slate-200 bg-white">
+        <aside className="rounded-2xl border border-border bg-navigation">
           <DesktopSidebar />
         </aside>
 
@@ -122,7 +122,7 @@ export default function DesktopCommunityDetail({
             <div>
               <Link
                 href="/community"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-slate-900"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-text-hover hover:text-foreground"
               >
                 <ArrowLeft size={16} aria-hidden="true" />
                 All communities
@@ -135,31 +135,31 @@ export default function DesktopCommunityDetail({
                 aria-live="polite"
                 className="space-y-4"
               >
-                <p className="text-xs font-medium text-slate-600">
+                <p className="text-xs font-medium text-muted-foreground">
                   Loading community...
                 </p>
-                <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-6">
+                <div className="animate-pulse rounded-2xl border border-border bg-card p-6">
                   <div className="flex items-start gap-4">
-                    <div className="h-16 w-16 rounded-xl bg-slate-200" />
+                    <div className="h-16 w-16 rounded-xl bg-muted" />
                     <div className="flex-1 space-y-2.5">
-                      <div className="h-5 w-1/3 rounded bg-slate-200" />
-                      <div className="h-3.5 w-1/2 rounded bg-slate-200" />
-                      <div className="h-3.5 w-full rounded bg-slate-200" />
+                      <div className="h-5 w-1/3 rounded bg-muted" />
+                      <div className="h-3.5 w-1/2 rounded bg-muted" />
+                      <div className="h-3.5 w-full rounded bg-muted" />
                     </div>
                   </div>
                 </div>
               </div>
             ) : detail.notFound || !community ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                <h1 className="text-base font-bold text-slate-900">
+              <div className="rounded-2xl border border-border bg-card p-10 text-center">
+                <h1 className="text-base font-bold text-foreground">
                   Community not found
                 </h1>
-                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-600">
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
                   This community handle does not exist or may have been removed.
                 </p>
                 <Link
                   href="/community"
-                  className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                  className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                 >
                   Browse communities
                 </Link>
@@ -167,17 +167,17 @@ export default function DesktopCommunityDetail({
             ) : detail.error ? (
               <div
                 role="alert"
-                className="rounded-2xl border border-red-200 bg-white p-8 text-center"
+                className="rounded-2xl border border-destructive/30 bg-card p-8 text-center"
               >
-                <h1 className="text-base font-bold text-slate-900">
+                <h1 className="text-base font-bold text-foreground">
                   Could not load community
                 </h1>
-                <p className="mt-1 text-xs text-slate-600">{detail.error}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{detail.error}</p>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => void detail.reload()}
-                  className="mt-4 min-h-11 gap-2 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                  className="mt-4 min-h-11 gap-2 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
                 >
                   <RefreshCw size={15} aria-hidden="true" />
                   Retry
@@ -185,14 +185,14 @@ export default function DesktopCommunityDetail({
               </div>
             ) : (
               <>
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                  <div className="h-14 border-b border-slate-200 bg-[#E5F9FF]" />
+                <section className="overflow-hidden rounded-2xl border border-border bg-card">
+                  <div className="h-14 border-b border-border bg-card-section" />
                   <div className="p-5 pt-0">
                     <div className="-mt-7 flex flex-wrap items-end justify-between gap-3">
                       <CommunityAvatarBadge
                         community={community}
                         size={64}
-                        className="border-4 border-white shadow-xs"
+                        className="border-4 border-card shadow-xs"
                       />
 
                       <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -201,7 +201,7 @@ export default function DesktopCommunityDetail({
                             type="button"
                             variant="outline"
                             onClick={onOpenCreateEvent}
-                            className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                            className="min-h-11 gap-1.5 rounded-xl border-border px-3.5 text-xs font-semibold text-foreground hover:bg-text-hover"
                           >
                             <CalendarPlus size={15} aria-hidden="true" />
                             Schedule event
@@ -218,7 +218,7 @@ export default function DesktopCommunityDetail({
                             variant="outline"
                             disabled={detail.membershipLoading}
                             onClick={onRequestLeave}
-                            className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                            className="min-h-11 gap-1.5 rounded-xl border-border px-3.5 text-xs font-semibold text-foreground hover:bg-text-hover"
                           >
                             {detail.membershipLoading ? (
                               <Loader2
@@ -229,7 +229,7 @@ export default function DesktopCommunityDetail({
                             ) : (
                               <Check
                                 size={14}
-                                className="text-emerald-700"
+                                className="text-icon"
                                 aria-hidden="true"
                               />
                             )}
@@ -240,7 +240,7 @@ export default function DesktopCommunityDetail({
                             type="button"
                             disabled={detail.membershipLoading}
                             onClick={() => void detail.handleJoin()}
-                            className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                            className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                           >
                             {detail.membershipLoading ? (
                               <Loader2
@@ -258,7 +258,7 @@ export default function DesktopCommunityDetail({
                           type="button"
                           variant="outline"
                           onClick={() => void handleShareCommunity()}
-                          className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                          className="min-h-11 gap-1.5 rounded-xl border-border px-3 text-xs font-semibold text-foreground hover:bg-text-hover"
                         >
                           {shareCopied ? (
                             <>
@@ -281,7 +281,7 @@ export default function DesktopCommunityDetail({
                                 variant="outline"
                                 size="icon"
                                 aria-label="More community actions"
-                                className="h-11 w-11 rounded-xl border-[#6E8296] text-slate-800 hover:bg-slate-100"
+                                className="h-11 w-11 rounded-xl border-border text-foreground hover:bg-text-hover"
                               />
                             }
                           >
@@ -289,18 +289,18 @@ export default function DesktopCommunityDetail({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="w-48 rounded-xl border border-slate-200 bg-white"
+                            className="w-48 rounded-xl border border-border bg-popover text-popover-foreground"
                           >
                             <DropdownMenuItem
                               onClick={() => void detail.reload()}
-                              className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                              className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-foreground"
                             >
                               <RefreshCw size={14} aria-hidden="true" />
                               <span>Refresh community</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => void handleShareCommunity()}
-                              className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                              className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-foreground"
                             >
                               <Link2 size={14} aria-hidden="true" />
                               <span>Copy link</span>
@@ -311,7 +311,7 @@ export default function DesktopCommunityDetail({
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                   onClick={onRequestLeave}
-                                  className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-red-700"
+                                  className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-destructive"
                                 >
                                   <LogOut size={14} aria-hidden="true" />
                                   <span>Leave community</span>
@@ -330,7 +330,7 @@ export default function DesktopCommunityDetail({
                                       label: community.name,
                                     })
                                   }
-                                  className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-red-700"
+                                  className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-destructive"
                                 >
                                   <Flag size={14} aria-hidden="true" />
                                   <span>Report community</span>
@@ -343,7 +343,7 @@ export default function DesktopCommunityDetail({
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                      <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         {community.name}
                       </h1>
                       {(myRole === "ADMIN" || myRole === "MODERATOR") && (
@@ -351,7 +351,7 @@ export default function DesktopCommunityDetail({
                       )}
                     </div>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="font-mono">@{community.slug}</span>
                       <span className="inline-flex items-center gap-1">
                         {isPrivate ? (
@@ -380,7 +380,7 @@ export default function DesktopCommunityDetail({
                     </div>
 
                     {community.description && (
-                      <p className="mt-3 text-sm leading-6 text-slate-700">
+                      <p className="mt-3 text-sm leading-6 text-foreground/90">
                         {community.description}
                       </p>
                     )}
@@ -388,7 +388,7 @@ export default function DesktopCommunityDetail({
                     {detail.membershipError && (
                       <p
                         role="alert"
-                        className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                        className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
                       >
                         {detail.membershipError}
                       </p>
@@ -399,7 +399,7 @@ export default function DesktopCommunityDetail({
                 <div
                   role="tablist"
                   aria-label="Community sections"
-                  className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 sm:grid sm:grid-cols-4"
+                  className="flex flex-wrap gap-1 rounded-2xl border border-border bg-card p-1.5 sm:grid sm:grid-cols-4"
                 >
                   {tabs.map((item) => {
                     const active = detail.tab === item.id;
@@ -412,8 +412,8 @@ export default function DesktopCommunityDetail({
                         onClick={() => detail.setTab(item.id)}
                         className={`min-h-11 rounded-xl px-3 text-xs font-semibold transition-colors ${
                           active
-                            ? "bg-primary text-white"
-                            : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-text-hover hover:text-foreground"
                         }`}
                       >
                         {item.label}
@@ -437,18 +437,18 @@ export default function DesktopCommunityDetail({
         {community && !detail.loading && !detail.error && (
           <aside className="hidden min-w-0 xl:block">
             <div className="sticky top-6 space-y-5">
-              <section className="rounded-2xl border border-slate-200 bg-white p-4">
+              <section className="rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-900">Events</h2>
+                  <h2 className="text-sm font-bold text-foreground">Events</h2>
                   <CalendarDays
                     size={16}
-                    className="text-[#16708C]"
+                    className="text-link"
                     aria-hidden="true"
                   />
                 </div>
 
                 {detail.events.length === 0 ? (
-                  <p className="mt-2 text-xs leading-5 text-slate-600">
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
                     No events scheduled for this community yet.
                   </p>
                 ) : (
@@ -458,12 +458,12 @@ export default function DesktopCommunityDetail({
                         key={ev.id}
                         type="button"
                         onClick={() => detail.setTab("events")}
-                        className="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:bg-slate-100"
+                        className="block w-full rounded-xl border border-border bg-background p-3 text-left transition-colors hover:bg-text-hover"
                       >
-                        <p className="truncate text-xs font-bold text-slate-900">
+                        <p className="truncate text-xs font-bold text-foreground">
                           {ev.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-600">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           {new Date(ev.starts_at).toLocaleDateString()} ·{" "}
                           {ev.status}
                         </p>
@@ -480,7 +480,7 @@ export default function DesktopCommunityDetail({
                       ? onOpenCreateEvent()
                       : detail.setTab("events")
                   }
-                  className="mt-3 min-h-11 w-full rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  className="mt-3 min-h-11 w-full rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
                 >
                   {canModerate && detail.events.length === 0
                     ? "Schedule event"
@@ -488,26 +488,26 @@ export default function DesktopCommunityDetail({
                 </Button>
               </section>
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-4">
+              <section className="rounded-2xl border border-border bg-card p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">
+                    <h2 className="text-sm font-bold text-foreground">
                       Members
                     </h2>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       {(community.member_count ?? detail.members.length).toLocaleString()}{" "}
                       total
                     </p>
                   </div>
                   <Users
                     size={16}
-                    className="text-[#16708C]"
+                    className="text-link"
                     aria-hidden="true"
                   />
                 </div>
 
                 {detail.members.length === 0 ? (
-                  <p className="text-xs text-slate-600">No members listed.</p>
+                  <p className="text-xs text-muted-foreground">No members listed.</p>
                 ) : (
                   <div className="space-y-2">
                     {detail.members.slice(0, 5).map((m) => (
@@ -520,7 +520,7 @@ export default function DesktopCommunityDetail({
                   type="button"
                   variant="outline"
                   onClick={() => detail.setTab("members")}
-                  className="mt-3 min-h-11 w-full rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  className="mt-3 min-h-11 w-full rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
                 >
                   View directory
                 </Button>

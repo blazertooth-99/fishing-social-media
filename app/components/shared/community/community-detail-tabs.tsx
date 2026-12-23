@@ -159,12 +159,12 @@ export default function CommunityDetailTabs({
             onPostCreated={detail.handlePostCreated}
           />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div>
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-sm font-semibold text-foreground">
                 Join {community.name} to post in discussions
               </p>
-              <p className="mt-0.5 text-xs text-slate-600">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Members can share catch updates, ask questions, and reply to
                 threads.
               </p>
@@ -173,7 +173,7 @@ export default function CommunityDetailTabs({
               type="button"
               disabled={detail.membershipLoading}
               onClick={() => void detail.handleJoin()}
-              className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+              className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
             >
               {detail.membershipLoading ? (
                 <Loader2
@@ -189,7 +189,7 @@ export default function CommunityDetailTabs({
         )}
 
         {detail.posts.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3">
             <div className="relative min-w-[180px] flex-1">
               <label htmlFor="community-post-filter" className="sr-only">
                 Search posts in {community.name}
@@ -197,21 +197,21 @@ export default function CommunityDetailTabs({
               <Search
                 size={15}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
               <Input
                 id="community-post-filter"
                 value={postQuery}
                 onChange={(e) => setPostQuery(e.target.value)}
                 placeholder="Filter posts in this group..."
-                className="min-h-11 rounded-xl border-[#6E8296] bg-slate-50/70 pl-9 pr-10 text-xs text-slate-900 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                className="min-h-11 rounded-xl border-border bg-background pl-9 pr-10 text-xs text-foreground focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring"
               />
               {postQuery && (
                 <button
                   type="button"
                   onClick={() => setPostQuery("")}
                   aria-label="Clear post filter"
-                  className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-700"
+                  className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -226,7 +226,7 @@ export default function CommunityDetailTabs({
                 id="community-post-sort"
                 value={postSort}
                 onChange={(e) => setPostSort(e.target.value as PostSortMode)}
-                className="min-h-11 rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                className="min-h-11 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="newest">Newest first</option>
                 <option value="active">Most engagement</option>
@@ -236,13 +236,13 @@ export default function CommunityDetailTabs({
         )}
 
         {displayedPosts.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-            <p className="text-sm font-bold text-slate-900">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
+            <p className="text-sm font-bold text-foreground">
               {detail.posts.length === 0
                 ? "No discussions posted yet"
                 : "No posts match your search"}
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-muted-foreground">
               {detail.posts.length === 0
                 ? isMember
                   ? "Use the composer above to publish the first post."
@@ -254,7 +254,7 @@ export default function CommunityDetailTabs({
                 type="button"
                 variant="outline"
                 onClick={() => setPostQuery("")}
-                className="mt-3 min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                className="mt-3 min-h-11 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
               >
                 Clear search
               </Button>
@@ -286,7 +286,7 @@ export default function CommunityDetailTabs({
                 variant="outline"
                 disabled={detail.loadingMorePosts}
                 onClick={() => void detail.loadMorePosts()}
-                className="min-h-11 w-full gap-2 rounded-xl border-[#6E8296] bg-white text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                className="min-h-11 w-full gap-2 rounded-xl border-border bg-card text-xs font-semibold text-foreground hover:bg-text-hover"
               >
                 {detail.loadingMorePosts && (
                   <Loader2
@@ -313,11 +313,11 @@ export default function CommunityDetailTabs({
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3">
           <div
             role="tablist"
             aria-label="Event status filter"
-            className="inline-flex rounded-xl bg-slate-100 p-1"
+            className="inline-flex rounded-xl bg-muted p-1"
           >
             {filterOptions.map((opt) => {
               const selected = detail.eventStatusFilter === opt.id;
@@ -330,8 +330,8 @@ export default function CommunityDetailTabs({
                   onClick={() => void detail.handleChangeEventFilter(opt.id)}
                   className={`min-h-11 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                     selected
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {opt.label}
@@ -347,7 +347,7 @@ export default function CommunityDetailTabs({
               size="icon"
               onClick={() => void detail.reloadEvents()}
               aria-label="Refresh events"
-              className="h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100"
+              className="h-11 w-11 rounded-xl text-foreground hover:bg-text-hover"
             >
               <RefreshCw
                 size={15}
@@ -360,7 +360,7 @@ export default function CommunityDetailTabs({
               <Button
                 type="button"
                 onClick={onOpenCreateEvent}
-                className="min-h-11 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                className="min-h-11 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
               >
                 <CalendarPlus size={15} aria-hidden="true" />
                 Schedule event
@@ -371,49 +371,49 @@ export default function CommunityDetailTabs({
 
         {detail.eventsLoading && detail.events.length === 0 ? (
           <div className="space-y-3" role="status" aria-live="polite">
-            <p className="px-1 text-xs font-medium text-slate-600">
+            <p className="px-1 text-xs font-medium text-muted-foreground">
               Loading community events...
             </p>
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+                className="animate-pulse rounded-2xl border border-border bg-card p-5"
               >
-                <div className="h-4 w-1/3 rounded bg-slate-200" />
-                <div className="mt-2 h-3 w-2/3 rounded bg-slate-200" />
+                <div className="h-4 w-1/3 rounded bg-muted" />
+                <div className="mt-2 h-3 w-2/3 rounded bg-muted" />
               </div>
             ))}
           </div>
         ) : detail.eventsError ? (
           <div
             role="alert"
-            className="rounded-2xl border border-red-200 bg-white p-6 text-center"
+            className="rounded-2xl border border-destructive/30 bg-card p-6 text-center"
           >
-            <p className="text-sm font-bold text-slate-900">
+            <p className="text-sm font-bold text-foreground">
               Could not load events
             </p>
-            <p className="mt-1 text-xs text-slate-600">{detail.eventsError}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{detail.eventsError}</p>
             <Button
               type="button"
               variant="outline"
               onClick={() => void detail.reloadEvents()}
-              className="mt-3 min-h-11 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+              className="mt-3 min-h-11 gap-1.5 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
             >
               <RefreshCw size={14} aria-hidden="true" />
               Retry
             </Button>
           </div>
         ) : detail.events.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-card-section text-link">
               <CalendarDays size={22} aria-hidden="true" />
             </div>
-            <p className="mt-3 text-sm font-bold text-slate-900">
+            <p className="mt-3 text-sm font-bold text-foreground">
               {detail.eventStatusFilter === "ALL"
                 ? "No events scheduled yet"
                 : `No ${detail.eventStatusFilter.toLowerCase()} events`}
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-muted-foreground">
               {canModerate
                 ? "Schedule a group trip, meetup, or tournament for your members."
                 : detail.eventStatusFilter !== "ALL"
@@ -426,7 +426,7 @@ export default function CommunityDetailTabs({
                   type="button"
                   variant="outline"
                   onClick={() => void detail.handleChangeEventFilter("ALL")}
-                  className="min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                  className="min-h-11 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
                 >
                   Show all events
                 </Button>
@@ -435,7 +435,7 @@ export default function CommunityDetailTabs({
                 <Button
                   type="button"
                   onClick={onOpenCreateEvent}
-                  className="min-h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                  className="min-h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                 >
                   <Plus size={14} aria-hidden="true" />
                   Schedule event
@@ -461,7 +461,7 @@ export default function CommunityDetailTabs({
   if (detail.tab === "members") {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3">
           <div className="relative min-w-[180px] flex-1">
             <label htmlFor="community-member-search" className="sr-only">
               Search community members
@@ -469,21 +469,21 @@ export default function CommunityDetailTabs({
             <Search
               size={15}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               id="community-member-search"
               value={memberQuery}
               onChange={(e) => setMemberQuery(e.target.value)}
               placeholder="Search members by name or @username..."
-              className="min-h-11 rounded-xl border-[#6E8296] bg-slate-50/70 pl-9 pr-10 text-xs text-slate-900 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="min-h-11 rounded-xl border-border bg-background pl-9 pr-10 text-xs text-foreground focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring"
             />
             {memberQuery && (
               <button
                 type="button"
                 onClick={() => setMemberQuery("")}
                 aria-label="Clear member search"
-                className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-700"
+                className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X size={14} aria-hidden="true" />
               </button>
@@ -500,7 +500,7 @@ export default function CommunityDetailTabs({
               onChange={(e) =>
                 setMemberRoleFilter(e.target.value as MemberRoleFilter)
               }
-              className="min-h-11 rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="min-h-11 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="ALL">All roles ({detail.members.length})</option>
               <option value="LEADERS">Admins & moderators</option>
@@ -510,16 +510,16 @@ export default function CommunityDetailTabs({
         </div>
 
         {filteredMembers.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-card-section text-link">
               <Users size={22} aria-hidden="true" />
             </div>
-            <p className="mt-3 text-sm font-bold text-slate-900">
+            <p className="mt-3 text-sm font-bold text-foreground">
               {detail.members.length === 0
                 ? "No members listed yet"
                 : "No members match your filter"}
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-muted-foreground">
               {detail.members.length === 0
                 ? "Join this community to appear in the member directory."
                 : "Reset the search query or role filter to view all members."}
@@ -532,7 +532,7 @@ export default function CommunityDetailTabs({
                   setMemberQuery("");
                   setMemberRoleFilter("ALL");
                 }}
-                className="mt-3 min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                className="mt-3 min-h-11 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
               >
                 Reset member filter
               </Button>
@@ -555,19 +555,19 @@ export default function CommunityDetailTabs({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-bold text-slate-900">
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <h2 className="text-sm font-bold text-foreground">
           About {community.name}
         </h2>
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90">
           {community.description?.trim() ||
             "No description has been added by the community owner yet."}
         </p>
 
-        <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2">
-          <div className="rounded-xl bg-slate-50 p-3">
-            <dt className="font-semibold text-slate-700">Visibility</dt>
-            <dd className="mt-1 flex items-center gap-1.5 text-slate-900">
+        <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-xs sm:grid-cols-2">
+          <div className="rounded-xl border border-border/60 bg-background p-3">
+            <dt className="font-semibold text-muted-foreground">Visibility</dt>
+            <dd className="mt-1 flex items-center gap-1.5 text-foreground">
               {isPrivate ? (
                 <>
                   <Lock size={13} aria-hidden="true" />
@@ -582,14 +582,14 @@ export default function CommunityDetailTabs({
             </dd>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-3">
-            <dt className="font-semibold text-slate-700">Handle</dt>
-            <dd className="mt-1 font-mono text-slate-900">@{community.slug}</dd>
+          <div className="rounded-xl border border-border/60 bg-background p-3">
+            <dt className="font-semibold text-muted-foreground">Handle</dt>
+            <dd className="mt-1 font-mono text-foreground">@{community.slug}</dd>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-3">
-            <dt className="font-semibold text-slate-700">Activity</dt>
-            <dd className="mt-1 text-slate-900">
+          <div className="rounded-xl border border-border/60 bg-background p-3">
+            <dt className="font-semibold text-muted-foreground">Activity</dt>
+            <dd className="mt-1 text-foreground">
               {(community.member_count ?? 0).toLocaleString()} members ·{" "}
               {(community.post_count ?? detail.posts.length).toLocaleString()}{" "}
               posts ·{" "}
@@ -601,21 +601,21 @@ export default function CommunityDetailTabs({
           </div>
 
           {createdDate && (
-            <div className="rounded-xl bg-slate-50 p-3">
-              <dt className="font-semibold text-slate-700">Created</dt>
-              <dd className="mt-1 text-slate-900">{createdDate}</dd>
+            <div className="rounded-xl border border-border/60 bg-background p-3">
+              <dt className="font-semibold text-muted-foreground">Created</dt>
+              <dd className="mt-1 text-foreground">{createdDate}</dd>
             </div>
           )}
         </dl>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
           {isMember && !isOwner && (
             <Button
               type="button"
               variant="outline"
               disabled={detail.membershipLoading}
               onClick={onRequestLeave}
-              className="min-h-11 rounded-xl border-red-300 text-xs font-semibold text-red-700 hover:bg-red-50"
+              className="min-h-11 rounded-xl border-destructive/40 text-xs font-semibold text-destructive hover:bg-destructive/10"
             >
               Leave community
             </Button>
@@ -632,7 +632,7 @@ export default function CommunityDetailTabs({
                   label: community.name,
                 })
               }
-              className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              className="min-h-11 gap-1.5 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
             >
               <Flag size={14} aria-hidden="true" />
               Report community
@@ -642,8 +642,8 @@ export default function CommunityDetailTabs({
       </section>
 
       {leaders.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900">
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-sm font-bold text-foreground">
             Admins & moderators ({leaders.length})
           </h2>
           <div className="mt-3 space-y-2">

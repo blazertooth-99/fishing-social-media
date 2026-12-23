@@ -82,12 +82,12 @@ export default function CommunityDetailController({ slug }: { slug: string }) {
       />
 
       <Dialog open={leaveConfirmOpen} onOpenChange={setLeaveConfirmOpen}>
-        <DialogContent className="rounded-2xl border border-slate-300 bg-white sm:max-w-sm">
+        <DialogContent className="rounded-2xl border border-border bg-card text-foreground sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-foreground">
               Leave {detail.community?.name ?? "this community"}?
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600">
+            <DialogDescription className="text-xs text-muted-foreground">
               You can rejoin anytime if the community is public.
             </DialogDescription>
           </DialogHeader>
@@ -97,7 +97,7 @@ export default function CommunityDetailController({ slug }: { slug: string }) {
               variant="outline"
               onClick={() => setLeaveConfirmOpen(false)}
               disabled={detail.membershipLoading}
-              className="min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+              className="min-h-11 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
             >
               Stay
             </Button>
@@ -105,7 +105,7 @@ export default function CommunityDetailController({ slug }: { slug: string }) {
               type="button"
               onClick={() => void handleConfirmLeave()}
               disabled={detail.membershipLoading}
-              className="min-h-11 gap-1.5 rounded-xl bg-red-700 text-xs font-semibold text-white hover:bg-red-800"
+              className="min-h-11 gap-1.5 rounded-xl bg-destructive text-xs font-semibold text-white hover:bg-destructive/90"
             >
               {detail.membershipLoading && (
                 <Loader2 size={14} className="animate-spin" aria-hidden="true" />

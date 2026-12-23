@@ -64,6 +64,9 @@ export default function MobileBottomNav() {
   }, [pathname]);
 
   const badgeLabel = unreadCount > 99 ? "99+" : String(unreadCount);
+  const isMenuActive = ["/profile", "/notifications", "/community", "/settings"].some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 
   return (
     <nav
@@ -102,7 +105,13 @@ export default function MobileBottomNav() {
                   aria-label="More menu"
                   className="group flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 outline-none"
                 >
-                  <span className="relative flex h-8 w-10 items-center justify-center rounded-xl text-tinactive transition-colors group-hover:bg-text-hover group-hover:text-thover">
+                  <span
+                    className={`relative flex h-8 w-10 items-center justify-center rounded-xl transition-colors ${
+                      isMenuActive
+                        ? "bg-card-section text-icon"
+                        : "text-tinactive group-hover:bg-text-hover group-hover:text-thover"
+                    }`}
+                  >
                     <Icon className="!size-5" />
                     {unreadCount > 0 && (
                       <span className="absolute -top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-white">
@@ -111,7 +120,13 @@ export default function MobileBottomNav() {
                     )}
                   </span>
 
-                  <span className="text-[11px] font-medium leading-none text-tinactive transition-colors group-hover:text-foreground">
+                  <span
+                    className={`text-[11px] leading-none transition-colors ${
+                      isMenuActive
+                        ? "font-semibold text-tactive"
+                        : "font-medium text-tinactive group-hover:text-foreground"
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </DropdownMenuTrigger>
@@ -124,7 +139,7 @@ export default function MobileBottomNav() {
                 >
                   <DropdownMenuItem
                     className="min-h-11 cursor-pointer gap-3 rounded-xl px-3 py-2.5"
-                    onSelect={() => router.push("/profile")}
+                    onClick={() => router.push("/profile")}
                   >
                     <CircleUserRound className="!size-[18px] text-icon" />
                     <span className="font-medium">Profile</span>
@@ -132,7 +147,7 @@ export default function MobileBottomNav() {
 
                   <DropdownMenuItem
                     className="min-h-11 cursor-pointer gap-3 rounded-xl px-3 py-2.5"
-                    onSelect={() => router.push("/notifications")}
+                    onClick={() => router.push("/notifications")}
                   >
                     <Bell className="!size-[18px] text-icon" />
                     <span className="font-medium">Notifications</span>
@@ -145,7 +160,7 @@ export default function MobileBottomNav() {
 
                   <DropdownMenuItem
                     className="min-h-11 cursor-pointer gap-3 rounded-xl px-3 py-2.5"
-                    onSelect={() => router.push("/community")}
+                    onClick={() => router.push("/community")}
                   >
                     <Users className="!size-[18px] text-icon" />
                     <span className="font-medium">Community</span>
@@ -155,7 +170,7 @@ export default function MobileBottomNav() {
 
                   <DropdownMenuItem
                     className="min-h-11 cursor-pointer gap-3 rounded-xl px-3 py-2.5"
-                    onSelect={() => router.push("/settings")}
+                    onClick={() => router.push("/settings")}
                   >
                     <Settings className="!size-[18px] text-icon" />
                     <span className="font-medium">Settings</span>

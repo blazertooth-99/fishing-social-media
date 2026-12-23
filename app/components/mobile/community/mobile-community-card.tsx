@@ -59,17 +59,17 @@ export default function CommunityListCard({
     String(community.visibility || "PUBLIC").toUpperCase() === "PRIVATE";
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 sm:p-5">
+    <article className="rounded-2xl border border-border bg-card p-4 transition-colors hover:border-link/40 sm:p-5">
       <div className="flex items-start justify-between gap-3.5">
         <Link
           href={href}
-          className="group flex min-w-0 flex-1 items-start gap-3.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+          className="group flex min-w-0 flex-1 items-start gap-3.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CommunityAvatarBadge community={community} size={48} />
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-base font-bold text-slate-900 group-hover:text-[#16708C]">
+              <h2 className="truncate text-base font-bold text-foreground group-hover:text-link">
                 {community.name}
               </h2>
               {(roleUpper === "OWNER" ||
@@ -77,7 +77,7 @@ export default function CommunityListCard({
                 roleUpper === "MODERATOR") && <RoleBadge role={roleUpper} />}
             </div>
 
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="font-mono">@{community.slug}</span>
               <span className="inline-flex items-center gap-1">
                 <Users size={13} aria-hidden="true" />
@@ -108,7 +108,7 @@ export default function CommunityListCard({
                 )}
             </div>
 
-            <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-700">
+            <p className="mt-2 line-clamp-2 text-sm leading-5 text-muted-foreground">
               {community.description?.trim() ||
                 "Open community to view discussions, events, and members."}
             </p>
@@ -119,7 +119,7 @@ export default function CommunityListCard({
           {isOwner ? (
             <Link
               href={href}
-              className="inline-flex min-h-11 items-center rounded-xl border border-[#6E8296] bg-slate-50 px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-muted px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-text-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Manage
             </Link>
@@ -131,7 +131,7 @@ export default function CommunityListCard({
                     type="button"
                     variant="outline"
                     disabled={mutating}
-                    className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] bg-white px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    className="min-h-11 gap-1.5 rounded-xl border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-text-hover"
                   />
                 }
               >
@@ -144,7 +144,7 @@ export default function CommunityListCard({
                 ) : (
                   <Check
                     size={14}
-                    className="text-emerald-700"
+                    className="text-icon"
                     aria-hidden="true"
                   />
                 )}
@@ -152,18 +152,18 @@ export default function CommunityListCard({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="w-44 rounded-xl border border-slate-200 bg-white"
+                className="w-44 rounded-xl border border-border bg-popover"
               >
                 <DropdownMenuItem
                   render={<Link href={href} />}
-                  className="min-h-11 cursor-pointer text-xs font-medium text-slate-800"
+                  className="min-h-11 cursor-pointer text-xs font-medium text-foreground"
                 >
                   Open discussion
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => onLeave(community)}
-                  className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-red-700"
+                  className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-destructive"
                 >
                   <LogOut size={14} aria-hidden="true" />
                   <span>Leave community</span>
@@ -175,7 +175,7 @@ export default function CommunityListCard({
               type="button"
               disabled={mutating}
               onClick={() => onJoin(community)}
-              className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d] disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
             >
               {mutating ? (
                 <Loader2

@@ -54,9 +54,9 @@ interface DesktopCommunityRightSidebarProps {
 function PersonAvatar({ person }: { person: TrendingPerson }) {
   const src = getAvatarUrl(person.avatarMediaId);
   return (
-    <Avatar className="h-9 w-9 shrink-0 border border-slate-200">
+    <Avatar className="h-9 w-9 shrink-0 border border-border">
       {src && <AvatarImage src={src} alt={person.displayName} />}
-      <AvatarFallback className="bg-[#E5F9FF] text-xs font-bold text-[#123C50]">
+      <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
         {communityInitials(person.displayName || person.username)}
       </AvatarFallback>
     </Avatar>
@@ -73,7 +73,7 @@ function PostThumbnail({ post }: { post: ApiPost }) {
     return (
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-700"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground"
       >
         <MessageCircle size={15} />
       </span>
@@ -81,7 +81,7 @@ function PostThumbnail({ post }: { post: ApiPost }) {
   }
 
   return (
-    <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+    <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
       <Image
         src={src}
         alt=""
@@ -99,10 +99,10 @@ function SidebarSkeleton({ rows = 3 }: { rows?: number }) {
     <div className="space-y-2.5" role="status" aria-label="Loading">
       {Array.from({ length: rows }).map((_, index) => (
         <div key={index} className="flex animate-pulse items-center gap-3 py-1">
-          <div className="h-9 w-9 rounded-lg bg-slate-200" />
+          <div className="h-9 w-9 rounded-lg bg-muted" />
           <div className="flex-1 space-y-1.5">
-            <div className="h-3 w-2/3 rounded bg-slate-200" />
-            <div className="h-2.5 w-1/2 rounded bg-slate-200" />
+            <div className="h-3 w-2/3 rounded bg-muted" />
+            <div className="h-2.5 w-1/2 rounded bg-muted" />
           </div>
         </div>
       ))}
@@ -154,13 +154,13 @@ export default function DesktopCommunityRightSidebar({
 
   return (
     <div className="sticky top-6 space-y-5">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-sm font-bold text-foreground">
               Your communities
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-muted-foreground">
               Groups you own or joined
             </p>
           </div>
@@ -171,7 +171,7 @@ export default function DesktopCommunityRightSidebar({
             size="icon"
             onClick={onReloadJoined}
             aria-label="Refresh your communities"
-            className="h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100"
+            className="h-11 w-11 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
             <RefreshCw
               size={15}
@@ -186,7 +186,7 @@ export default function DesktopCommunityRightSidebar({
         ) : joinedError && joined.length === 0 ? (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
           >
             <p>{joinedError}</p>
             <button
@@ -208,19 +208,19 @@ export default function DesktopCommunityRightSidebar({
                 <Link
                   key={community.id}
                   href={`/community/${encodeURIComponent(community.slug || community.id)}`}
-                  className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                  className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-text-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <CommunityAvatarBadge community={community} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-semibold text-slate-900">
+                      <span className="truncate text-xs font-semibold text-foreground">
                         {community.name}
                       </span>
                       {(role === "OWNER" ||
                         role === "ADMIN" ||
                         role === "MODERATOR") && <RoleBadge role={role} />}
                     </span>
-                    <span className="block truncate text-xs text-slate-600">
+                    <span className="block truncate text-xs text-muted-foreground">
                       {(community.member_count ?? 0).toLocaleString()} members
                     </span>
                   </span>
@@ -229,13 +229,13 @@ export default function DesktopCommunityRightSidebar({
             })}
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs font-semibold text-slate-800">
+          <div className="rounded-xl border border-border bg-background p-3.5">
+            <p className="text-xs font-semibold text-foreground">
               {isLoggedOut
                 ? "Log in to sync your groups"
                 : "You have not joined a group yet"}
             </p>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               {isLoggedOut
                 ? "Sign in to join discussions and save shortcuts here."
                 : "Join any group from the list or create your own."}
@@ -243,7 +243,7 @@ export default function DesktopCommunityRightSidebar({
             {isLoggedOut ? (
               <Link
                 href="/login"
-                className="mt-2.5 inline-flex min-h-11 items-center rounded-xl bg-primary px-3.5 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                className="mt-2.5 inline-flex min-h-11 items-center rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
               >
                 Log in
               </Link>
@@ -252,7 +252,7 @@ export default function DesktopCommunityRightSidebar({
                 type="button"
                 variant="outline"
                 onClick={onFocusSearch}
-                className="mt-2.5 min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                className="mt-2.5 min-h-11 rounded-xl border-border text-xs font-semibold text-foreground"
               >
                 Find a group
               </Button>
@@ -263,20 +263,20 @@ export default function DesktopCommunityRightSidebar({
         <Button
           type="button"
           onClick={onCreateCommunity}
-          className="mt-3 min-h-11 w-full gap-1.5 rounded-xl bg-primary text-xs font-semibold text-white hover:bg-[#1a526d]"
+          className="mt-3 min-h-11 w-full gap-1.5 rounded-xl bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <Plus size={15} aria-hidden="true" />
           Create community
         </Button>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              Active on FishConnect
+            <h2 className="text-sm font-bold text-foreground">
+              Active on Fishman
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-muted-foreground">
               Ranked from live community and feed data
             </p>
           </div>
@@ -287,7 +287,7 @@ export default function DesktopCommunityRightSidebar({
             size="icon"
             onClick={reloadTrending}
             aria-label="Refresh active content"
-            className="h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100"
+            className="h-11 w-11 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
             <RefreshCw
               size={15}
@@ -300,7 +300,7 @@ export default function DesktopCommunityRightSidebar({
         <div
           role="tablist"
           aria-label="Active categories"
-          className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+          className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
         >
           {TRENDING_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -314,8 +314,8 @@ export default function DesktopCommunityRightSidebar({
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors ${
                   isActive
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-700 hover:text-slate-900"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Icon size={13} aria-hidden="true" />
@@ -330,7 +330,7 @@ export default function DesktopCommunityRightSidebar({
         ) : activeError && activeCount === 0 ? (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
           >
             <p>{activeError}</p>
             <button
@@ -342,7 +342,7 @@ export default function DesktopCommunityRightSidebar({
             </button>
           </div>
         ) : activeCount === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+          <div className="rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
             No {activeTab} activity recorded yet.
           </div>
         ) : activeTab === "communities" ? (
@@ -351,24 +351,24 @@ export default function DesktopCommunityRightSidebar({
               <Link
                 key={community.id}
                 href={`/community/${encodeURIComponent(community.slug || community.id)}`}
-                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50"
+                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-text-hover"
               >
                 <CommunityAvatarBadge community={community} size={36} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold text-slate-900">
+                    <span className="truncate text-xs font-semibold text-foreground">
                       {community.name}
                     </span>
                     {joinedIds.has(community.id) && (
                       <Badge
                         variant="secondary"
-                        className="shrink-0 rounded-md border border-emerald-300 bg-emerald-50 px-1.5 py-0 text-[10px] font-semibold text-emerald-800"
+                        className="shrink-0 rounded-md border border-icon/30 bg-card-section px-1.5 py-0 text-[10px] font-semibold text-icon"
                       >
                         Joined
                       </Badge>
                     )}
                   </span>
-                  <span className="block text-xs text-slate-600">
+                  <span className="block text-xs text-muted-foreground">
                     {(community.member_count ?? 0).toLocaleString()} members
                   </span>
                 </span>
@@ -385,14 +385,14 @@ export default function DesktopCommunityRightSidebar({
                 <Link
                   key={post.id}
                   href={targetHref}
-                  className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50"
+                  className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-text-hover"
                 >
                   <PostThumbnail post={post} />
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-1 text-xs font-semibold text-slate-900">
+                    <span className="line-clamp-1 text-xs font-semibold text-foreground">
                       {post.content.trim() || "Shared catch photo"}
                     </span>
-                    <span className="mt-0.5 flex items-center gap-2 text-xs text-slate-600">
+                    <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="truncate">@{post.author_username}</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Heart size={11} aria-hidden="true" />
@@ -414,14 +414,14 @@ export default function DesktopCommunityRightSidebar({
               <Link
                 key={person.id}
                 href={`/users/${encodeURIComponent(person.username)}`}
-                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50"
+                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-text-hover"
               >
                 <PersonAvatar person={person} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold text-slate-900">
+                  <span className="block truncate text-xs font-semibold text-foreground">
                     {person.displayName}
                   </span>
-                  <span className="block truncate text-xs text-slate-600">
+                  <span className="block truncate text-xs text-muted-foreground">
                     @{person.username} · {person.postCount}{" "}
                     {person.postCount === 1 ? "post" : "posts"}
                   </span>
@@ -435,19 +435,19 @@ export default function DesktopCommunityRightSidebar({
               <Link
                 key={spot.id}
                 href="/fishing-spots"
-                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50"
+                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-text-hover"
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#E5F9FF] text-[#123C50]"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card-section text-icon"
                 >
                   <Waves size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold text-slate-900">
+                  <span className="block truncate text-xs font-semibold text-foreground">
                     {spot.name}
                   </span>
-                  <span className="block truncate text-xs text-slate-600">
+                  <span className="block truncate text-xs text-muted-foreground">
                     {spot.water_type} ·{" "}
                     {formatSpotRating(spot.average_rating, spot.review_count)}
                   </span>

@@ -99,7 +99,7 @@ export function CommunityAvatarBadge({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-[#E5F9FF] font-bold text-[#123C50] ${className}`}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card-section font-bold text-primary ${className}`}
     >
       {src ? (
         <Image
@@ -126,7 +126,7 @@ export function RoleBadge({ role }: { role: string }) {
   const normalized = role.toUpperCase();
   if (normalized === "OWNER") {
     return (
-      <Badge className="gap-1 rounded-md border border-amber-300 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">
+      <Badge className="gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-500/15">
         <Crown size={11} aria-hidden="true" />
         Owner
       </Badge>
@@ -143,7 +143,7 @@ export function RoleBadge({ role }: { role: string }) {
   return (
     <Badge
       variant="secondary"
-      className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+      className="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted"
     >
       Member
     </Badge>
@@ -167,7 +167,7 @@ export function RichPostText({
             <Link
               key={`${part}-${idx}`}
               href={`/users/${encodeURIComponent(username)}`}
-              className="font-semibold text-[#16708C] underline-offset-2 hover:underline"
+              className="font-semibold text-link underline-offset-2 hover:underline"
             >
               {part}
             </Link>
@@ -180,7 +180,7 @@ export function RichPostText({
               key={`${part}-${idx}`}
               type="button"
               onClick={() => onSelectHashtag(tag)}
-              className="inline font-semibold text-[#16708C] underline-offset-2 hover:underline"
+              className="inline font-semibold text-link underline-offset-2 hover:underline"
             >
               {part}
             </button>
@@ -235,30 +235,30 @@ export function MemberRow({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3 transition-colors hover:bg-slate-50/70">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-text-hover">
       <Link
         href={`/users/${encodeURIComponent(member.username)}`}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Avatar className="h-10 w-10 shrink-0 border border-slate-200">
+        <Avatar className="h-10 w-10 shrink-0 border border-border">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
-          <AvatarFallback className="bg-[#E5F9FF] text-xs font-bold text-[#123C50]">
+          <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
             {communityInitials(displayName)}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-sm font-semibold text-slate-900">
+            <p className="truncate text-sm font-semibold text-foreground">
               {displayName}
             </p>
             <RoleBadge role={member.role} />
           </div>
-          <p className="truncate text-xs text-slate-600">
+          <p className="truncate text-xs text-muted-foreground">
             @{member.username}
             {joinedLabel ? ` · Joined ${joinedLabel}` : ""}
           </p>
           {followError && (
-            <p role="alert" className="mt-0.5 text-xs font-medium text-red-700">
+            <p role="alert" className="mt-0.5 text-xs font-medium text-destructive">
               {followError}
             </p>
           )}
@@ -274,8 +274,8 @@ export function MemberRow({
           aria-pressed={following}
           className={
             following
-              ? "min-h-11 shrink-0 gap-1.5 rounded-xl border-[#6E8296] px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-              : "min-h-11 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white hover:bg-[#1a526d]"
+              ? "min-h-11 shrink-0 gap-1.5 rounded-xl border-border px-3.5 text-xs font-semibold text-foreground hover:bg-text-hover"
+              : "min-h-11 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
           }
         >
           {followBusy ? (
@@ -328,10 +328,10 @@ export function CommunityEventCard({
 
   const statusBadgeClass =
     statusUpper === "UPCOMING"
-      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
       : statusUpper === "ONGOING"
         ? "border-cyan-300 bg-cyan-50 text-cyan-800"
-        : "border-slate-300 bg-slate-100 text-slate-700";
+        : "border-border bg-muted text-muted-foreground";
 
   const organizerAvatar = getAvatarUrl(event.organizer_avatar_media_id);
   const organizerName =
@@ -350,11 +350,11 @@ export function CommunityEventCard({
   }
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <article className="rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex items-start gap-3.5">
         <div
           aria-hidden="true"
-          className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#E5F9FF] text-[#123C50]"
+          className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-card-section text-primary"
         >
           <span className="text-[10px] font-bold tracking-wide">
             {monthLabel}
@@ -370,7 +370,7 @@ export function CommunityEventCard({
             >
               {statusUpper}
             </Badge>
-            <span className="text-xs text-slate-600">
+            <span className="text-xs text-muted-foreground">
               <CalendarDays
                 size={13}
                 className="mr-1 inline -translate-y-0.5"
@@ -380,39 +380,39 @@ export function CommunityEventCard({
             </span>
           </div>
 
-          <h3 className="mt-1.5 text-base font-bold text-slate-900">
+          <h3 className="mt-1.5 text-base font-bold text-foreground">
             {event.title}
           </h3>
 
           {event.ends_at && (
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Ends: {formatEventDateTime(event.ends_at)}
             </p>
           )}
 
           {event.location_name && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-700">
-              <MapPin size={13} className="shrink-0 text-[#16708C]" aria-hidden="true" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <MapPin size={13} className="shrink-0 text-link" aria-hidden="true" />
               <span>{event.location_name}</span>
             </p>
           )}
 
           {event.description && (
-            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90">
               {event.description}
             </p>
           )}
 
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
             <Link
               href={`/users/${encodeURIComponent(event.organizer_username)}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg pr-2 text-xs text-slate-700 hover:text-slate-900"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg pr-2 text-xs text-muted-foreground hover:text-foreground"
             >
-              <Avatar className="h-6 w-6 border border-slate-200">
+              <Avatar className="h-6 w-6 border border-border">
                 {organizerAvatar && (
                   <AvatarImage src={organizerAvatar} alt={organizerName} />
                 )}
-                <AvatarFallback className="bg-slate-100 text-[10px] font-bold text-slate-700">
+                <AvatarFallback className="bg-card-section text-[10px] font-bold text-primary">
                   {communityInitials(organizerName)}
                 </AvatarFallback>
               </Avatar>
@@ -426,7 +426,7 @@ export function CommunityEventCard({
                 type="button"
                 variant="outline"
                 onClick={() => void handleCopyEventLink()}
-                className="min-h-11 gap-1.5 rounded-xl border-[#6E8296] px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                className="min-h-11 gap-1.5 rounded-xl border-border px-3 text-xs font-semibold text-foreground hover:bg-text-hover"
               >
                 {copied ? (
                   <>
@@ -446,7 +446,7 @@ export function CommunityEventCard({
                   href={event.external_registration_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1a526d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Register
                   <ExternalLink size={14} aria-hidden="true" />
@@ -750,32 +750,32 @@ export function CommunityPostCard({
         key={comment.id}
         className={`flex items-start gap-2.5 ${nested ? "ml-7 sm:ml-9" : ""}`}
       >
-        <Avatar className="mt-0.5 h-8 w-8 shrink-0 border border-slate-200">
+        <Avatar className="mt-0.5 h-8 w-8 shrink-0 border border-border">
           {commenterAvatar && (
             <AvatarImage src={commenterAvatar} alt={commenterName} />
           )}
-          <AvatarFallback className="bg-[#E5F9FF] text-[10px] font-bold text-[#123C50]">
+          <AvatarFallback className="bg-card-section text-[10px] font-bold text-primary">
             {communityInitials(commenterName)}
           </AvatarFallback>
         </Avatar>
 
-        <div className="min-w-0 flex-1 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2">
+        <div className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               {comment.author_username ? (
                 <Link
                   href={`/users/${encodeURIComponent(comment.author_username)}`}
-                  className="truncate text-xs font-semibold text-slate-900 hover:underline"
+                  className="truncate text-xs font-semibold text-foreground hover:underline"
                 >
                   {commenterName}
                 </Link>
               ) : (
-                <span className="truncate text-xs font-semibold text-slate-900">
+                <span className="truncate text-xs font-semibold text-foreground">
                   {commenterName}
                 </span>
               )}
               {comment.created_at && (
-                <span className="shrink-0 text-xs text-slate-600">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   · {formatRelativeTime(comment.created_at)}
                 </span>
               )}
@@ -797,7 +797,7 @@ export function CommunityPostCard({
                 rows={2}
                 maxLength={1000}
                 disabled={savingCommentEdit}
-                className="resize-none rounded-lg border-[#6E8296] bg-white text-xs text-slate-900"
+                className="resize-none rounded-lg border-border bg-card text-xs text-foreground"
               />
               <div className="flex items-center gap-2">
                 <Button
@@ -806,7 +806,7 @@ export function CommunityPostCard({
                   disabled={
                     savingCommentEdit || editingCommentText.trim().length === 0
                   }
-                  className="min-h-11 rounded-lg bg-primary px-3 text-xs text-white hover:bg-[#1a526d]"
+                  className="min-h-11 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary-hover"
                 >
                   {savingCommentEdit ? "Saving..." : "Save"}
                 </Button>
@@ -818,14 +818,14 @@ export function CommunityPostCard({
                     setEditingCommentText("");
                   }}
                   disabled={savingCommentEdit}
-                  className="min-h-11 rounded-lg border-[#6E8296] px-3 text-xs text-slate-800"
+                  className="min-h-11 rounded-lg border-border px-3 text-xs text-foreground hover:bg-text-hover"
                 >
                   Cancel
                 </Button>
               </div>
             </div>
           ) : (
-            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-800">
+            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-foreground/90">
               <RichPostText
                 text={comment.content}
                 onSelectHashtag={onSelectHashtag}
@@ -839,7 +839,7 @@ export function CommunityPostCard({
                 <button
                   type="button"
                   onClick={() => setReplyTo(comment)}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-[#16708C] hover:bg-slate-200/60"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-link hover:bg-text-hover"
                 >
                   Reply
                 </button>
@@ -851,7 +851,7 @@ export function CommunityPostCard({
                     setEditingCommentId(comment.id);
                     setEditingCommentText(comment.content);
                   }}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-slate-700 hover:bg-slate-200/60"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-text-hover hover:text-foreground"
                 >
                   Edit
                 </button>
@@ -861,7 +861,7 @@ export function CommunityPostCard({
                   type="button"
                   disabled={deletingCommentId === comment.id}
                   onClick={() => void handleDeleteComment(comment.id)}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-red-700 hover:bg-red-50"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-destructive hover:bg-destructive/10"
                 >
                   {deletingCommentId === comment.id ? "Deleting..." : "Delete"}
                 </button>
@@ -876,7 +876,7 @@ export function CommunityPostCard({
                       label: `Comment by ${commenterName}`,
                     })
                   }
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-200/60"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-text-hover hover:text-foreground"
                 >
                   Report
                 </button>
@@ -898,30 +898,30 @@ export function CommunityPostCard({
     <>
       <article
         id={`post-${post.id}`}
-        className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+        className="rounded-2xl border border-border bg-card p-4 sm:p-5"
       >
         <div className="flex items-start justify-between gap-3">
           <Link
             href={`/users/${encodeURIComponent(post.author_username)}`}
-            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Avatar className="h-10 w-10 shrink-0 border border-slate-200">
+            <Avatar className="h-10 w-10 shrink-0 border border-border">
               {authorAvatar && (
                 <AvatarImage src={authorAvatar} alt={authorName} />
               )}
-              <AvatarFallback className="bg-[#E5F9FF] text-xs font-bold text-[#123C50]">
+              <AvatarFallback className="bg-card-section text-xs font-bold text-primary">
                 {communityInitials(authorName)}
               </AvatarFallback>
             </Avatar>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="truncate text-sm font-bold text-slate-900">
+                <p className="truncate text-sm font-bold text-foreground">
                   {authorName}
                 </p>
                 {showAuthorRole && <RoleBadge role={normalizedAuthorRole} />}
               </div>
-              <p className="truncate text-xs text-slate-600">
+              <p className="truncate text-xs text-muted-foreground">
                 @{post.author_username} · {formatRelativeTime(post.created_at)}
                 {isEdited ? " · edited" : ""}
               </p>
@@ -936,7 +936,7 @@ export function CommunityPostCard({
                   variant="ghost"
                   size="icon"
                   aria-label="Post options"
-                  className="h-11 w-11 shrink-0 rounded-xl text-slate-700 hover:bg-slate-100"
+                  className="h-11 w-11 shrink-0 rounded-xl text-muted-foreground hover:bg-text-hover hover:text-foreground"
                 />
               }
             >
@@ -944,11 +944,11 @@ export function CommunityPostCard({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-48 rounded-xl border border-slate-200 bg-white"
+              className="w-48 rounded-xl border border-border bg-popover text-popover-foreground"
             >
               <DropdownMenuItem
                 onClick={() => void handleSharePost()}
-                className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-foreground"
               >
                 <Link2 size={15} aria-hidden="true" />
                 <span>Copy post link</span>
@@ -957,7 +957,7 @@ export function CommunityPostCard({
               {isAuthor && (
                 <DropdownMenuItem
                   onClick={() => setEditOpen(true)}
-                  className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                  className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-foreground"
                 >
                   <Pencil size={15} aria-hidden="true" />
                   <span>Edit caption</span>
@@ -969,7 +969,7 @@ export function CommunityPostCard({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => setDeleteConfirmOpen(true)}
-                    className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-red-700"
+                    className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-destructive"
                   >
                     <Trash2 size={15} aria-hidden="true" />
                     <span>Delete post</span>
@@ -988,7 +988,7 @@ export function CommunityPostCard({
                         label: `Post by @${post.author_username}`,
                       })
                     }
-                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-red-700"
+                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-destructive"
                   >
                     <Flag size={15} aria-hidden="true" />
                     <span>Report post</span>
@@ -1000,7 +1000,7 @@ export function CommunityPostCard({
         </div>
 
         {post.content && (
-          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">
+          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
             <RichPostText
               text={post.content}
               onSelectHashtag={onSelectHashtag}
@@ -1010,10 +1010,10 @@ export function CommunityPostCard({
 
         {locationLabel && (
           <div className="mt-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground">
               <MapPin
                 size={12}
-                className="shrink-0 text-[#16708C]"
+                className="shrink-0 text-link"
                 aria-hidden="true"
               />
               {locationLabel}
@@ -1026,7 +1026,7 @@ export function CommunityPostCard({
             href={post.external_link_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-[#16708C] hover:bg-slate-100"
+            className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs font-semibold text-link hover:bg-text-hover"
           >
             <span className="truncate">
               {post.external_link_title || post.external_link_url}
@@ -1054,7 +1054,7 @@ export function CommunityPostCard({
                   type="button"
                   onClick={() => setLightboxMedia(media)}
                   aria-label={`Open photo ${idx + 1} by ${authorName}`}
-                  className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                  className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Image
                     src={thumbSrc}
@@ -1075,7 +1075,7 @@ export function CommunityPostCard({
           </div>
         )}
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
           <Button
             type="button"
             variant="ghost"
@@ -1084,8 +1084,8 @@ export function CommunityPostCard({
             aria-pressed={liked}
             className={`min-h-11 gap-1.5 rounded-xl px-3 text-xs font-semibold ${
               liked
-                ? "bg-red-50 text-red-700 hover:bg-red-100"
-                : "text-slate-700 hover:bg-slate-100"
+                ? "bg-destructive/15 text-destructive hover:bg-destructive/20"
+                : "text-muted-foreground hover:bg-text-hover hover:text-foreground"
             }`}
           >
             {liking ? (
@@ -1108,8 +1108,8 @@ export function CommunityPostCard({
             aria-expanded={commentsExpanded}
             className={`min-h-11 gap-1.5 rounded-xl px-3 text-xs font-semibold ${
               commentsExpanded
-                ? "bg-[#E5F9FF] text-[#123C50]"
-                : "text-slate-700 hover:bg-slate-100"
+                ? "bg-card-section text-primary"
+                : "text-muted-foreground hover:bg-text-hover hover:text-foreground"
             }`}
           >
             <MessageCircle size={16} aria-hidden="true" />
@@ -1121,7 +1121,7 @@ export function CommunityPostCard({
             type="button"
             variant="ghost"
             onClick={() => void handleSharePost()}
-            className="min-h-11 gap-1.5 rounded-xl px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="min-h-11 gap-1.5 rounded-xl px-3 text-xs font-semibold text-muted-foreground hover:bg-text-hover hover:text-foreground"
           >
             <Share2 size={16} aria-hidden="true" />
             <span>Share</span>
@@ -1133,8 +1133,8 @@ export function CommunityPostCard({
             role={feedback.kind === "error" ? "alert" : "status"}
             className={`mt-2 rounded-lg px-3 py-1.5 text-xs font-medium ${
               feedback.kind === "error"
-                ? "bg-red-50 text-red-700"
-                : "bg-emerald-50 text-emerald-800"
+                ? "bg-destructive/15 text-destructive"
+                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
             }`}
           >
             {feedback.text}
@@ -1142,18 +1142,18 @@ export function CommunityPostCard({
         )}
 
         {commentsExpanded && (
-          <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+          <div className="mt-3 space-y-3 border-t border-border pt-3">
             {commentsLoading && comments.length === 0 ? (
               <p
                 role="status"
-                className="py-2 text-xs font-medium text-slate-600"
+                className="py-2 text-xs font-medium text-muted-foreground"
               >
                 Loading comments...
               </p>
             ) : commentsError ? (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
               >
                 <span>{commentsError}</span>
                 <button
@@ -1165,7 +1165,7 @@ export function CommunityPostCard({
                 </button>
               </div>
             ) : rootComments.length === 0 ? (
-              <p className="py-1 text-xs text-slate-600">
+              <p className="py-1 text-xs text-muted-foreground">
                 No comments yet. Write a reply below to start the thread.
               </p>
             ) : (
@@ -1185,7 +1185,7 @@ export function CommunityPostCard({
                     variant="outline"
                     disabled={commentsLoading}
                     onClick={() => void fetchComments(commentsCursor, true)}
-                    className="min-h-11 w-full rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    className="min-h-11 w-full rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
                   >
                     {commentsLoading ? "Loading..." : "Load more comments"}
                   </Button>
@@ -1195,10 +1195,10 @@ export function CommunityPostCard({
 
             <form onSubmit={handleCreateComment} className="space-y-2 pt-1">
               {replyTo && (
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground">
                   <span>
                     Replying to{" "}
-                    <strong className="font-semibold text-slate-900">
+                    <strong className="font-semibold text-foreground">
                       {replyTo.author_display_name || replyTo.author_username}
                     </strong>
                   </span>
@@ -1206,7 +1206,7 @@ export function CommunityPostCard({
                     type="button"
                     onClick={() => setReplyTo(null)}
                     aria-label="Cancel reply"
-                    className="flex h-11 w-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-200/70"
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-text-hover hover:text-foreground"
                   >
                     <X size={15} aria-hidden="true" />
                   </button>
@@ -1217,7 +1217,7 @@ export function CommunityPostCard({
                 <div className="min-w-0 flex-1">
                   <label
                     htmlFor={`comment-input-${post.id}`}
-                    className="mb-1 block text-xs font-medium text-slate-700"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     {replyTo ? "Write a reply" : "Add a comment"}
                   </label>
@@ -1233,14 +1233,14 @@ export function CommunityPostCard({
                     rows={2}
                     maxLength={1000}
                     disabled={submittingComment}
-                    className="resize-none rounded-xl border-[#6E8296] bg-white text-xs text-slate-900 focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                    className="resize-none rounded-xl border-border bg-background text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
 
                 <Button
                   type="submit"
                   disabled={submittingComment || commentText.trim().length === 0}
-                  className="min-h-11 shrink-0 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d] disabled:opacity-60"
+                  className="min-h-11 shrink-0 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
                 >
                   {submittingComment ? (
                     <Loader2
@@ -1269,12 +1269,12 @@ export function CommunityPostCard({
       )}
 
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <DialogContent className="rounded-2xl border border-slate-300 bg-white sm:max-w-sm">
+        <DialogContent className="rounded-2xl border border-border bg-card text-foreground sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-foreground">
               Delete this post?
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600">
+            <DialogDescription className="text-xs text-muted-foreground">
               This post will be removed from the community timeline. This action
               cannot be undone.
             </DialogDescription>
@@ -1285,7 +1285,7 @@ export function CommunityPostCard({
               variant="outline"
               onClick={() => setDeleteConfirmOpen(false)}
               disabled={deletingPost}
-              className="min-h-11 rounded-xl border-[#6E8296] text-xs text-slate-800"
+              className="min-h-11 rounded-xl border-border text-xs text-foreground hover:bg-text-hover"
             >
               Cancel
             </Button>
@@ -1293,7 +1293,7 @@ export function CommunityPostCard({
               type="button"
               onClick={() => void handleConfirmDeletePost()}
               disabled={deletingPost}
-              className="min-h-11 gap-1.5 rounded-xl bg-red-700 text-xs font-semibold text-white hover:bg-red-800"
+              className="min-h-11 gap-1.5 rounded-xl bg-destructive text-xs font-semibold text-white hover:bg-destructive/90"
             >
               {deletingPost && (
                 <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -1310,7 +1310,7 @@ export function CommunityPostCard({
           if (!open) setLightboxMedia(null);
         }}
       >
-        <DialogContent className="max-w-3xl overflow-hidden rounded-2xl border border-slate-300 bg-slate-950 p-2 text-white">
+        <DialogContent className="max-w-3xl overflow-hidden rounded-2xl border border-border bg-slate-950 p-2 text-white">
           <DialogHeader className="px-3 pt-2">
             <DialogTitle className="text-sm font-semibold text-white">
               Photo by {authorName}

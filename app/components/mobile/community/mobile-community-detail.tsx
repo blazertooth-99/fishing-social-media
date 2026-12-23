@@ -109,24 +109,24 @@ export default function MobileCommunityDetail({
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-28">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-2.5 py-2">
+    <div className="min-h-dvh overflow-x-hidden bg-background pb-28 text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border bg-navigation/95 px-2.5 py-2 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <Link
               href="/community"
               aria-label="Back to communities"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-800 hover:bg-slate-100"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-text-hover"
             >
               <ArrowLeft size={19} aria-hidden="true" />
             </Link>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">
+              <p className="truncate text-sm font-bold text-foreground">
                 {community?.name ?? "Community"}
               </p>
               {community && (
-                <p className="truncate font-mono text-xs text-slate-600">
+                <p className="truncate font-mono text-xs text-muted-foreground">
                   @{community.slug}
                 </p>
               )}
@@ -141,10 +141,10 @@ export default function MobileCommunityDetail({
                 size="icon"
                 onClick={() => void handleShareCommunity()}
                 aria-label={shareCopied ? "Link copied" : "Share community"}
-                className="h-11 w-11 rounded-xl text-slate-800 hover:bg-slate-100"
+                className="h-11 w-11 rounded-xl text-foreground hover:bg-text-hover"
               >
                 {shareCopied ? (
-                  <Check size={17} className="text-emerald-700" aria-hidden="true" />
+                  <Check size={17} className="text-icon" aria-hidden="true" />
                 ) : (
                   <Share2 size={17} aria-hidden="true" />
                 )}
@@ -158,7 +158,7 @@ export default function MobileCommunityDetail({
                       variant="ghost"
                       size="icon"
                       aria-label="Community options"
-                      className="h-11 w-11 rounded-xl text-slate-800 hover:bg-slate-100"
+                      className="h-11 w-11 rounded-xl text-foreground hover:bg-text-hover"
                     />
                   }
                 >
@@ -166,18 +166,18 @@ export default function MobileCommunityDetail({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-48 rounded-xl border border-slate-200 bg-white"
+                  className="w-48 rounded-xl border border-border bg-popover text-popover-foreground"
                 >
                   <DropdownMenuItem
                     onClick={() => void detail.reload()}
-                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-foreground"
                   >
                     <RefreshCw size={14} aria-hidden="true" />
                     <span>Refresh</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => void handleShareCommunity()}
-                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-slate-800"
+                    className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-foreground"
                   >
                     <Link2 size={14} aria-hidden="true" />
                     <span>Copy link</span>
@@ -186,7 +186,7 @@ export default function MobileCommunityDetail({
                   {canModerate && (
                     <DropdownMenuItem
                       onClick={onOpenCreateEvent}
-                      className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-slate-900"
+                      className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-foreground"
                     >
                       <CalendarPlus size={14} aria-hidden="true" />
                       <span>Schedule event</span>
@@ -198,7 +198,7 @@ export default function MobileCommunityDetail({
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={onRequestLeave}
-                        className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-red-700"
+                        className="min-h-11 cursor-pointer gap-2 text-xs font-semibold text-destructive"
                       >
                         <LogOut size={14} aria-hidden="true" />
                         <span>Leave community</span>
@@ -217,7 +217,7 @@ export default function MobileCommunityDetail({
                             label: community.name,
                           })
                         }
-                        className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-red-700"
+                        className="min-h-11 cursor-pointer gap-2 text-xs font-medium text-destructive"
                       >
                         <Flag size={14} aria-hidden="true" />
                         <span>Report community</span>
@@ -234,30 +234,30 @@ export default function MobileCommunityDetail({
       <main className="space-y-3 px-3.5 pt-3.5">
         {detail.loading ? (
           <div className="space-y-3" role="status" aria-live="polite">
-            <p className="px-1 text-xs font-medium text-slate-600">
+            <p className="px-1 text-xs font-medium text-muted-foreground">
               Loading community...
             </p>
-            <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="animate-pulse rounded-2xl border border-border bg-card p-4">
               <div className="flex items-start gap-3">
-                <div className="h-14 w-14 rounded-xl bg-slate-200" />
+                <div className="h-14 w-14 rounded-xl bg-muted" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 w-1/2 rounded bg-slate-200" />
-                  <div className="h-3 w-full rounded bg-slate-200" />
+                  <div className="h-4 w-1/2 rounded bg-muted" />
+                  <div className="h-3 w-full rounded bg-muted" />
                 </div>
               </div>
             </div>
           </div>
         ) : detail.notFound || !community ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-            <h1 className="text-base font-bold text-slate-900">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
+            <h1 className="text-base font-bold text-foreground">
               Community not found
             </h1>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               This community does not exist or was removed.
             </p>
             <Link
               href="/community"
-              className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white"
+              className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
             >
               Browse communities
             </Link>
@@ -265,17 +265,17 @@ export default function MobileCommunityDetail({
         ) : detail.error ? (
           <div
             role="alert"
-            className="rounded-2xl border border-red-200 bg-white p-6 text-center"
+            className="rounded-2xl border border-destructive/30 bg-card p-6 text-center"
           >
-            <h1 className="text-base font-bold text-slate-900">
+            <h1 className="text-base font-bold text-foreground">
               Could not load community
             </h1>
-            <p className="mt-1 text-xs text-slate-600">{detail.error}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{detail.error}</p>
             <Button
               type="button"
               variant="outline"
               onClick={() => void detail.reload()}
-              className="mt-3 min-h-11 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+              className="mt-3 min-h-11 gap-1.5 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
             >
               <RefreshCw size={14} aria-hidden="true" />
               Retry
@@ -283,13 +283,13 @@ export default function MobileCommunityDetail({
           </div>
         ) : (
           <>
-            <section className="rounded-2xl border border-slate-200 bg-white p-4">
+            <section className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-start gap-3.5">
                 <CommunityAvatarBadge community={community} size={52} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <h1 className="text-lg font-bold leading-snug text-slate-900">
+                    <h1 className="text-lg font-bold leading-snug text-foreground">
                       {community.name}
                     </h1>
                     {(myRole === "OWNER" ||
@@ -297,7 +297,7 @@ export default function MobileCommunityDetail({
                       myRole === "MODERATOR") && <RoleBadge role={myRole} />}
                   </div>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                       {isPrivate ? (
                         <Lock size={12} aria-hidden="true" />
@@ -321,7 +321,7 @@ export default function MobileCommunityDetail({
               </div>
 
               {community.description && (
-                <p className="mt-3 text-xs leading-5 text-slate-700">
+                <p className="mt-3 text-xs leading-5 text-foreground/90">
                   {community.description}
                 </p>
               )}
@@ -329,7 +329,7 @@ export default function MobileCommunityDetail({
               {detail.membershipError && (
                 <p
                   role="alert"
-                  className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                  className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
                 >
                   {detail.membershipError}
                 </p>
@@ -346,8 +346,8 @@ export default function MobileCommunityDetail({
                     }
                     className={
                       isMember
-                        ? "min-h-11 flex-1 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
-                        : "min-h-11 flex-1 rounded-xl bg-primary text-xs font-semibold text-white hover:bg-[#1a526d]"
+                        ? "min-h-11 flex-1 gap-1.5 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
+                        : "min-h-11 flex-1 rounded-xl bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                     }
                   >
                     {detail.membershipLoading ? (
@@ -360,7 +360,7 @@ export default function MobileCommunityDetail({
                       <>
                         <Check
                           size={14}
-                          className="text-emerald-700"
+                          className="text-icon"
                           aria-hidden="true"
                         />
                         Joined
@@ -376,7 +376,7 @@ export default function MobileCommunityDetail({
                     type="button"
                     variant="outline"
                     onClick={onOpenCreateEvent}
-                    className="min-h-11 flex-1 gap-1.5 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                    className="min-h-11 flex-1 gap-1.5 rounded-xl border-border text-xs font-semibold text-foreground hover:bg-text-hover"
                   >
                     <CalendarPlus size={14} aria-hidden="true" />
                     Schedule event
@@ -388,7 +388,7 @@ export default function MobileCommunityDetail({
             <div
               role="tablist"
               aria-label="Community sections"
-              className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1"
+              className="flex gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1"
             >
               {tabs.map((item) => {
                 const active = detail.tab === item.id;
@@ -401,8 +401,8 @@ export default function MobileCommunityDetail({
                     onClick={() => detail.setTab(item.id)}
                     className={`min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                       active
-                        ? "bg-primary text-white"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-text-hover hover:text-foreground"
                     }`}
                   >
                     {item.label}

@@ -46,21 +46,21 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
     hasSearchQuery || hub.visibilityFilter !== "ALL" || hub.sortBy !== "popular";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto grid max-w-[1380px] grid-cols-[220px_minmax(0,1fr)] gap-6 px-4 py-6 lg:px-8 xl:grid-cols-[240px_minmax(0,1fr)_310px] xl:gap-8">
-        <aside className="rounded-2xl border border-slate-200 bg-white">
+        <aside className="rounded-2xl border border-border bg-navigation">
           <DesktopSidebar />
         </aside>
 
         <main className="min-w-0">
           <div className="mx-auto max-w-3xl space-y-5">
-            <header className="rounded-2xl border border-slate-200 bg-white p-5">
+            <header className="rounded-2xl border border-border bg-card p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                  <h1 className="text-2xl font-bold tracking-tight text-foreground">
                     Communities
                   </h1>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     Join regional angler groups, share water conditions, and
                     coordinate fishing events.
                   </p>
@@ -69,7 +69,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                 <Button
                   type="button"
                   onClick={() => hub.setCreateOpen(true)}
-                  className="min-h-11 shrink-0 gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                  className="min-h-11 shrink-0 gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                 >
                   <Plus size={16} aria-hidden="true" />
                   Create community
@@ -84,7 +84,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                   <Search
                     size={17}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                   <Input
                     ref={searchInputRef}
@@ -92,14 +92,14 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     value={hub.search}
                     onChange={(e) => hub.setSearch(e.target.value)}
                     placeholder="Search communities, #hashtags, or tournaments..."
-                    className="min-h-11 rounded-xl border-[#6E8296] bg-slate-50/60 pl-10 pr-11 text-sm text-slate-900 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                    className="min-h-11 rounded-xl border-border bg-background pl-10 pr-11 text-sm text-foreground focus-visible:border-link focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   {hasSearchQuery && (
                     <button
                       type="button"
                       onClick={() => hub.setSearch("")}
                       aria-label="Clear search"
-                      className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-200/60"
+                      className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-text-hover hover:text-foreground"
                     >
                       <X size={15} aria-hidden="true" />
                     </button>
@@ -107,11 +107,11 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                 <div
                   role="tablist"
                   aria-label="Community views"
-                  className="inline-flex rounded-xl bg-slate-100 p-1"
+                  className="inline-flex rounded-xl bg-muted p-1"
                 >
                   <button
                     type="button"
@@ -120,8 +120,8 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     onClick={() => hub.setActiveTab("discover")}
                     className={`min-h-11 rounded-lg px-4 text-xs font-semibold transition-colors ${
                       hub.activeTab === "discover"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-700 hover:text-slate-900"
+                        ? "bg-card text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     Discover ({hub.communities.length})
@@ -133,8 +133,8 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     onClick={() => hub.setActiveTab("joined")}
                     className={`min-h-11 rounded-lg px-4 text-xs font-semibold transition-colors ${
                       hub.activeTab === "joined"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-700 hover:text-slate-900"
+                        ? "bg-card text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     Joined ({hub.joined.length})
@@ -156,7 +156,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                         e.target.value as CommunityVisibilityFilter,
                       )
                     }
-                    className="min-h-11 rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                    className="min-h-11 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="ALL">All visibility</option>
                     <option value="PUBLIC">Public only</option>
@@ -172,7 +172,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     onChange={(e) =>
                       hub.setSortBy(e.target.value as CommunitySortOption)
                     }
-                    className="min-h-11 rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123C50]"
+                    className="min-h-11 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="popular">Sort: Most members</option>
                     <option value="newest">Sort: Newest</option>
@@ -185,13 +185,13 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
             {hub.joined.length > 0 && (
               <section
                 aria-label="Joined communities strip"
-                className="rounded-2xl border border-slate-200 bg-white p-4 xl:hidden"
+                className="rounded-2xl border border-border bg-card p-4 xl:hidden"
               >
                 <div className="mb-2.5 flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Your groups
                   </h2>
-                  <span className="text-xs text-slate-600">
+                  <span className="text-xs text-muted-foreground">
                     {hub.joined.length} joined
                   </span>
                 </div>
@@ -200,7 +200,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     <Link
                       key={c.id}
                       href={`/community/${encodeURIComponent(c.slug || c.id)}`}
-                      className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+                      className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-text-hover"
                     >
                       <CommunityAvatarBadge community={c} size={28} />
                       <span className="max-w-[140px] truncate">{c.name}</span>
@@ -215,8 +215,8 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                 role={hub.actionNotice.kind === "error" ? "alert" : "status"}
                 className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium ${
                   hub.actionNotice.kind === "error"
-                    ? "border-red-200 bg-red-50 text-red-800"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    ? "border-destructive/30 bg-destructive/10 text-destructive"
+                    : "border-icon/30 bg-card-section text-foreground"
                 }`}
               >
                 <span>{hub.actionNotice.text}</span>
@@ -233,7 +233,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     type="button"
                     onClick={hub.clearActionNotice}
                     aria-label="Dismiss message"
-                    className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-black/5"
+                    className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-text-hover"
                   >
                     <X size={14} aria-hidden="true" />
                   </button>
@@ -243,10 +243,10 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
 
             {hasSearchQuery &&
               (hub.remoteHashtags.length > 0 || hub.remoteEvents.length > 0) && (
-                <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
                   {hub.remoteHashtags.length > 0 && (
                     <div>
-                      <h2 className="text-xs font-bold text-slate-800">
+                      <h2 className="text-xs font-bold text-foreground">
                         Matching hashtags
                       </h2>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -255,11 +255,11 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                             key={item.tag}
                             type="button"
                             onClick={() => hub.setActiveHashtag(item.tag)}
-                            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#6E8296] bg-slate-50 px-3 text-xs font-semibold text-[#123C50] hover:bg-[#E5F9FF]"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-link hover:bg-card-section"
                           >
                             <Hash size={13} aria-hidden="true" />
                             {item.tag}
-                            <span className="text-slate-600">
+                            <span className="text-muted-foreground">
                               ({item.post_count})
                             </span>
                           </button>
@@ -270,20 +270,20 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
 
                   {hub.remoteEvents.length > 0 && (
                     <div>
-                      <h2 className="text-xs font-bold text-slate-800">
+                      <h2 className="text-xs font-bold text-foreground">
                         Matching events ({hub.remoteEvents.length})
                       </h2>
                       <div className="mt-2 space-y-2">
                         {hub.remoteEvents.slice(0, 3).map((ev) => (
                           <div
                             key={ev.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background p-3"
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-slate-900">
+                              <p className="truncate text-sm font-semibold text-foreground">
                                 {ev.title}
                               </p>
-                              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                 <span className="inline-flex items-center gap-1">
                                   <CalendarDays size={12} aria-hidden="true" />
                                   {new Date(ev.starts_at).toLocaleDateString()}
@@ -294,7 +294,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                                     {ev.location_name}
                                   </span>
                                 )}
-                                <span className="font-semibold text-slate-700">
+                                <span className="font-semibold text-foreground">
                                   {ev.status}
                                 </span>
                               </p>
@@ -303,7 +303,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                             {ev.community_id ? (
                               <Link
                                 href={`/community/${encodeURIComponent(ev.community_id)}`}
-                                className="inline-flex min-h-11 items-center rounded-xl border border-[#6E8296] bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                                className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-text-hover"
                               >
                                 View group
                               </Link>
@@ -312,7 +312,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                                 href={ev.external_registration_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                               >
                                 Details
                                 <ExternalLink size={13} aria-hidden="true" />
@@ -328,20 +328,20 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
 
             {hub.loading && hub.activeTab === "discover" ? (
               <div className="space-y-3" role="status" aria-live="polite">
-                <p className="text-xs font-medium text-slate-600">
+                <p className="text-xs font-medium text-muted-foreground">
                   Loading communities...
                 </p>
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+                    className="animate-pulse rounded-2xl border border-border bg-card p-5"
                   >
                     <div className="flex items-start gap-3.5">
-                      <div className="h-12 w-12 rounded-xl bg-slate-200" />
+                      <div className="h-12 w-12 rounded-xl bg-muted" />
                       <div className="flex-1 space-y-2">
-                        <div className="h-4 w-1/3 rounded bg-slate-200" />
-                        <div className="h-3 w-1/2 rounded bg-slate-200" />
-                        <div className="h-3 w-4/5 rounded bg-slate-200" />
+                        <div className="h-4 w-1/3 rounded bg-muted" />
+                        <div className="h-3 w-1/2 rounded bg-muted" />
+                        <div className="h-3 w-4/5 rounded bg-muted" />
                       </div>
                     </div>
                   </div>
@@ -350,28 +350,30 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
             ) : hub.error && hub.activeTab === "discover" ? (
               <div
                 role="alert"
-                className="rounded-2xl border border-red-200 bg-white p-8 text-center"
+                className="rounded-2xl border border-destructive/30 bg-card p-8 text-center"
               >
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-foreground">
                   Could not load communities
                 </p>
-                <p className="mt-1 text-xs text-slate-600">{hub.error}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {hub.error}
+                </p>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => void hub.reload()}
-                  className="mt-4 min-h-11 gap-2 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                  className="mt-4 min-h-11 gap-2 rounded-xl border-border text-xs font-semibold text-foreground"
                 >
                   <RefreshCw size={15} aria-hidden="true" />
                   Retry
                 </Button>
               </div>
             ) : hub.filteredCommunities.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <div className="rounded-2xl border border-border bg-card p-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                   <Users size={22} aria-hidden="true" />
                 </div>
-                <h2 className="mt-3 text-sm font-bold text-slate-900">
+                <h2 className="mt-3 text-sm font-bold text-foreground">
                   {hub.activeTab === "joined"
                     ? hub.isLoggedOut
                       ? "Log in to view your communities"
@@ -380,7 +382,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                       ? "No communities match your filters"
                       : "No communities created yet"}
                 </h2>
-                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-600">
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
                   {hub.activeTab === "joined"
                     ? hub.isLoggedOut
                       ? "Sign in with your account to see groups you belong to."
@@ -393,7 +395,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                   {hub.activeTab === "joined" && hub.isLoggedOut ? (
                     <Link
                       href="/login"
-                      className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                      className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                     >
                       Log in
                     </Link>
@@ -402,7 +404,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                       type="button"
                       variant="outline"
                       onClick={hub.resetFilters}
-                      className="min-h-11 rounded-xl border-[#6E8296] text-xs font-semibold text-slate-800"
+                      className="min-h-11 rounded-xl border-border text-xs font-semibold text-foreground"
                     >
                       Reset filters
                     </Button>
@@ -412,7 +414,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     <Button
                       type="button"
                       onClick={() => hub.setActiveTab("discover")}
-                      className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                      className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                     >
                       Browse Discover
                     </Button>
@@ -420,7 +422,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     <Button
                       type="button"
                       onClick={() => hub.setCreateOpen(true)}
-                      className="min-h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-[#1a526d]"
+                      className="min-h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                     >
                       <Plus size={15} aria-hidden="true" />
                       Create community
@@ -430,7 +432,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between px-1 text-xs text-slate-600">
+                <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
                   <span>
                     Showing {hub.visibleCommunities.length} of{" "}
                     {hub.filteredCommunities.length}{" "}
@@ -440,7 +442,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                     {hub.searchingRemote ? " · Searching server..." : ""}
                   </span>
                   {hub.remoteSearchError && (
-                    <span className="text-red-700">
+                    <span className="text-destructive">
                       {hub.remoteSearchError}
                     </span>
                   )}
@@ -464,7 +466,7 @@ export default function DesktopCommunity({ hub }: DesktopCommunityProps) {
                       variant="outline"
                       disabled={hub.loadingMore}
                       onClick={() => void hub.handleLoadMore()}
-                      className="min-h-11 w-full gap-2 rounded-xl border-[#6E8296] bg-white text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                      className="min-h-11 w-full gap-2 rounded-xl border-border bg-card text-xs font-semibold text-foreground hover:bg-text-hover"
                     >
                       {hub.loadingMore && (
                         <Loader2
